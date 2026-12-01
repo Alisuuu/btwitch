@@ -209,6 +209,92 @@
       }
 
       window.ALIVE_ANIME.setupModalForAnime(p);
+    } else if (isLiveAvatarItem(p)) {
+      if (window.ALIVE_ANIME) window.ALIVE_ANIME.resetModalForStandard();
+
+      var artElAvatar = document.getElementById('modalArt');
+      var info = p.themeInfo || p.theme || {};
+      var base = info.assetBase || p.assetBase || '';
+      var avWidget = (info.widgets || []).find(function (w) { return w && w.type === 'liveavatar'; }) || {};
+
+      var avStates = [];
+      if (avWidget.avatar_idle_file || avWidget.file) {
+        avStates.push({ key: 'idle', label: t('avatar_state_idle'), file: avWidget.avatar_idle_file || avWidget.file });
+      }
+      if (avWidget.avatar_talking_file) {
+        avStates.push({ key: 'talking', label: t('avatar_state_talking'), file: avWidget.avatar_talking_file });
+      }
+      if (avWidget.avatar_blink_file) {
+        avStates.push({ key: 'blink', label: t('avatar_state_blink'), file: avWidget.avatar_blink_file });
+      }
+      if (avWidget.avatar_expr1_file) {
+        avStates.push({ key: 'expr1', label: avWidget.avatar_expr1_name || 'Expr 1', file: avWidget.avatar_expr1_file });
+      }
+      if (avWidget.avatar_expr2_file) {
+        avStates.push({ key: 'expr2', label: avWidget.avatar_expr2_name || 'Expr 2', file: avWidget.avatar_expr2_file });
+      }
+      if (avWidget.avatar_expr3_file) {
+        avStates.push({ key: 'expr3', label: avWidget.avatar_expr3_name || 'Expr 3', file: avWidget.avatar_expr3_file });
+      }
+
+      var activeStateIdx = 0;
+      function renderAvatarStage() {
+        var cur = avStates[activeStateIdx] || avStates[0];
+        var imgUrl = (cur && base && cur.file) ? (base + encodeURIComponent(cur.file)) : (p.image || '');
+        var switcherHtml = avStates.length > 1
+          ? '<div class="modal-art-switcher">' +
+              avStates.map(function (st, idx) {
+                return '<button type="button" class="art-switch-btn' + (idx === activeStateIdx ? ' active' : '') + '" data-av-idx="' + idx + '">' + U.esc(st.label) + '</button>';
+              }).join('') +
+            '</div>'
+          : '';
+        var stageHtml =
+          '<div style="width:100%;height:260px;display:flex;align-items:center;justify-content:center;border-radius:8px;overflow:hidden;background:repeating-conic-gradient(#1f2430 0% 25%, #141822 0% 50%) 0 0 / 18px 18px;">' +
+            '<img src="' + U.esc(imgUrl) + '" alt="' + U.esc(p.name) + '" style="max-width:86%;max-height:86%;object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,0.45));">' +
+          '</div>';
+        artElAvatar.innerHTML = '<div class="anime-art-wrapper">' + switcherHtml + stageHtml + '</div>';
+        artElAvatar.querySelectorAll('[data-av-idx]').forEach(function (b) {
+          b.addEventListener('click', function (e) {
+            e.stopPropagation();
+            activeStateIdx = Number(b.getAttribute('data-av-idx')) || 0;
+            renderAvatarStage();
+          });
+        });
+      }
+      renderAvatarStage();
+
+      document.getElementById('modalCat').textContent = t('tab_live_avatar');
+      document.getElementById('modalName').textContent = p.name;
+      document.getElementById('modalTag').textContent = p.tagline || t('avatar_modal_subtitle');
+      document.getElementById('modalExtra').innerHTML = avStates.length
+        ? '<div class="theme-extra-box" style="margin-top:8px;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);font-size:12px;color:#cbd5e1;">' +
+            avStates.map(function (s) { return '<span class="info-chip" style="margin:2px 4px 2px 0;">' + U.esc(s.label) + '</span>'; }).join('') +
+          '</div>'
+        : '';
+      document.getElementById('modalPriceBox').innerHTML =
+        '<span class="tag tag-cyan">' + U.esc(t('tab_live_avatar')) + '</span>' +
+        '<span class="info-chip"><strong>' + U.esc(t('modal_free_pill')) + '</strong></span>' +
+        (p.version ? '<span class="info-chip">v' + U.esc(p.version) + '</span>' : '') +
+        (p.size ? '<span class="info-chip">' + U.esc(p.size) + '</span>' : '') +
+        (avStates.length ? '<span class="info-chip">' + U.esc(t('avatar_states_count', { n: avStates.length })) + '</span>' : '');
+      document.getElementById('modalIncludes').innerHTML = '';
+
+      var avNote = document.getElementById('modalNote');
+      if (avNote) avNote.style.display = 'none';
+      var avEditBtn = document.getElementById('modalEditComposer');
+      if (avEditBtn) {
+        avEditBtn.style.display = 'none';
+        avEditBtn.onclick = null;
+      }
+      var avBuyBtn = document.getElementById('modalBuy');
+      avBuyBtn.textContent = t('btn_download');
+      avBuyBtn.className = 'btn btn-lg btn-primary';
+      avBuyBtn.onclick = function () { A.download(p); };
+      var avRepBtn = document.getElementById('modalReport');
+      if (avRepBtn) {
+        avRepBtn.style.display = '';
+        avRepBtn.onclick = function () { A.openReport(p); };
+      }
     } else {
       if (window.ALIVE_ANIME) window.ALIVE_ANIME.resetModalForStandard();
 
