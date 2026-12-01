@@ -57,10 +57,21 @@ function writeJson(p, data) {
 }
 
 const cfg = readJson(CONFIG_PATH, {}) || {};
-const TOKEN = process.env.TELEGRAM_TOKEN || cfg.token || '';
-const storeEnabled = !!TOKEN;
-const API = TOKEN ? ('https://api.telegram.org/bot' + TOKEN) : '';
+let TOKEN = process.env.TELEGRAM_TOKEN || cfg.token || '';
+let storeEnabled = !!TOKEN;
+let API = TOKEN ? ('https://api.telegram.org/bot' + TOKEN) : '';
 let chatId = process.env.TELEGRAM_CHAT_ID || cfg.chatId || '';
+
+function refreshEnvConfig() {
+  TOKEN = process.env.TELEGRAM_TOKEN || cfg.token || TOKEN || '';
+  storeEnabled = !!TOKEN;
+  API = TOKEN ? ('https://api.telegram.org/bot' + TOKEN) : '';
+  if (!chatId) {
+    chatId = process.env.TELEGRAM_CHAT_ID || cfg.chatId || '';
+  } else if (process.env.TELEGRAM_CHAT_ID) {
+    chatId = process.env.TELEGRAM_CHAT_ID;
+  }
+}
 
 function saveConfig() {
   if (fs.existsSync(path.dirname(CONFIG_PATH))) {
@@ -279,9 +290,24 @@ function metaFromTheme(t) {
       return {
         name: w.name || 'Widget', type: w.type || 'image',
         file: w.file || '', width: w.width, height: w.height,
-        x: w.normalized_x, y: w.normalized_y, scale: w.scale, opacity: w.opacity
+        x: w.normalized_x, y: w.normalized_y, scale: w.scale, opacity: w.opacity,
+        avatar_idle_file: w.avatar_idle_file || '',
+        avatar_talking_file: w.avatar_talking_file || '',
+        avatar_blink_file: w.avatar_blink_file || '',
+        avatar_expr1_name: w.avatar_expr1_name || '',
+        avatar_expr1_file: w.avatar_expr1_file || '',
+        avatar_expr2_name: w.avatar_expr2_name || '',
+        avatar_expr2_file: w.avatar_expr2_file || '',
+        avatar_expr3_name: w.avatar_expr3_name || '',
+        avatar_expr3_file: w.avatar_expr3_file || '',
+        avatar_sensitivity: w.avatar_sensitivity,
+        avatar_hold_time_ms: w.avatar_hold_time_ms,
+        avatar_blink_enabled: w.avatar_blink_enabled,
+        avatar_transitions_enabled: w.avatar_transitions_enabled,
+        avatar_manual_priority: w.avatar_manual_priority
       };
     }),
+    hasLiveAvatar: (t.widgets || []).some(function (w) { return w && w.type === 'liveavatar'; }),
     widgetCount: (t.widgets || []).length
   };
 }
@@ -1213,8 +1239,31 @@ function getStoreStatus() {
   };
 }
 
+async function syncFromTelegram() {
+  const remoteDb = await tgLoadIndex();
+  if (remoteDb && Array.isArray(remoteDb.files) && remoteDb.files.length) {
+    const byId = new Map(db.files.map(f => [f.id, f]));
+    let merged = 0;
+    for (const rf of remoteDb.files) {
+      if (!rf || !rf.id) continue;
+      if (!byId.has(rf.id)) {
+        db.files.push(rf);
+        byId.set(rf.id, rf);
+        merged++;
+      }
+    }
+    if (merged > 0) {
+      writeJson(INDEX_PATH, db);
+      console.log('✔ [store] restaurados ' + merged + ' tema(s) do índice no Telegram');
+    }
+    return { ok: true, total: db.files.length, merged };
+  }
+  return { ok: false, total: db.files.length, merged: 0 };
+}
+
 /* ---------------- boot ---------------- */
 async function initStore() {
+  refreshEnvConfig();
   if (!storeEnabled) {
     console.log('! [store] TELEGRAM_TOKEN não configurado — loja ativa apenas em modo estático');
     return;
@@ -1229,26 +1278,16 @@ async function initStore() {
   }
 
   try {
-    const remoteDb = await tgLoadIndex();
-    if (remoteDb && Array.isArray(remoteDb.files) && remoteDb.files.length) {
-      const seen = new Set(db.files.map(f => f.id));
-      let merged = 0;
-      for (const rf of remoteDb.files) {
-        if (rf && rf.id && !seen.has(rf.id)) {
-          db.files.push(rf);
-          seen.add(rf.id);
-          merged++;
-        }
-      }
-      if (merged > 0) {
-        writeJson(INDEX_PATH, db);
-        console.log('✔ [store] restaurados ' + merged + ' tema(s) do índice no Telegram');
-      }
-    } else if (db.files.length > 0 && chatId) {
+    const res = await syncFromTelegram();
+    if (!res.ok && db.files.length > 0 && chatId) {
       tgSaveIndex(db);
+    } else if (!res.ok && chatId) {
+      // Retry once after 8s in case Telegram API was briefly unreachable on cold start
+      setTimeout(() => { syncFromTelegram().catch(() => {}); }, 8000);
     }
   } catch (e) {
     console.warn('! [store] falha ao sincronizar índice do Telegram:', e.message);
+    setTimeout(() => { syncFromTelegram().catch(() => {}); }, 8000);
   }
 
   if (!chatId) {

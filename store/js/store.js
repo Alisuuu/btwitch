@@ -16,6 +16,15 @@
   var grid, searchEl, countEl, modal;
   var searchDebounce = null;
 
+  function isLiveAvatarItem(p) {
+    if (!p) return false;
+    if (p.category === 'liveavatar') return true;
+    var info = p.themeInfo || p.theme;
+    if (!info) return false;
+    if (info.hasLiveAvatar) return true;
+    return Array.isArray(info.widgets) && info.widgets.some(function (w) { return w && w.type === 'liveavatar'; });
+  }
+
   /* ---------------- Filtros ---------------- */
   function applyFilters() {
     var list = [];
@@ -23,7 +32,9 @@
     if (state.tab === 'alive') {
       list = (window.ALIVE_ANIME ? window.ALIVE_ANIME.getItems() : []).slice();
     } else if (state.tab === 'comunidade') {
-      list = ALL().filter(function (p) { return !p.price || p.price === 0; });
+      list = ALL().filter(function (p) { return (!p.price || p.price === 0) && !isLiveAvatarItem(p); });
+    } else if (state.tab === 'liveavatar') {
+      list = ALL().filter(isLiveAvatarItem);
     } else if (state.tab === 'pagos') {
       return [];
     }
@@ -130,9 +141,11 @@
       var list = applyFilters();
       var emptyMsg = state.q
         ? t('empty_search')
-        : (state.tab === 'comunidade'
-            ? t('empty_community')
-            : t('empty_anime'));
+        : (state.tab === 'liveavatar'
+            ? t('empty_live_avatar')
+            : (state.tab === 'comunidade'
+                ? t('empty_community')
+                : t('empty_anime')));
 
       gridList = list;
       gridPage = 1;
@@ -227,7 +240,9 @@
       }
 
       renderStandardArt();
-      document.getElementById('modalCat').textContent = t('tab_community');
+      var isAvatarPkg = isLiveAvatarItem(p);
+      var catLabel = isAvatarPkg ? t('tab_live_avatar') : t('tab_community');
+      document.getElementById('modalCat').textContent = catLabel;
       document.getElementById('modalName').textContent = p.name;
       document.getElementById('modalTag').textContent = p.tagline || t('modal_tag_community_default');
       var extraHtml = '';
@@ -237,7 +252,7 @@
       document.getElementById('modalExtra').innerHTML = extraHtml;
       var wCount = (p.themeInfo && p.themeInfo.widgetCount) || (p.themeInfo && p.themeInfo.widgets && p.themeInfo.widgets.length) || 0;
       document.getElementById('modalPriceBox').innerHTML =
-        '<span class="tag tag-cyan">' + U.esc(t('tab_community')) + '</span>' +
+        '<span class="tag tag-cyan">' + U.esc(catLabel) + '</span>' +
         '<span class="info-chip"><strong>' + U.esc(t('modal_free_pill')) + '</strong></span>' +
         (p.version ? '<span class="info-chip">v' + U.esc(p.version) + '</span>' : '') +
         (p.size ? '<span class="info-chip">' + U.esc(p.size) + '</span>' : '') +
@@ -402,6 +417,9 @@
             render();
           }
         } else if (state.tab === 'comunidade') {
+          if (searchEl) searchEl.placeholder = t('search_placeholder_community');
+          render();
+        } else if (state.tab === 'liveavatar') {
           if (searchEl) searchEl.placeholder = t('search_placeholder_community');
           render();
         } else if (state.tab === 'pagos') {

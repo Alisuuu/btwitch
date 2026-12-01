@@ -27,9 +27,13 @@
     var id = 'tema-' + (t.themeId || t.id);
     var includes = [];
     var widgets = t.widgets || [];
+    var isLiveAvatar = !!(t.hasLiveAvatar || widgets.some(function (w) { return w && w.type === 'liveavatar'; }));
 
     if (t.standby && t.standby.enabled) {
       includes.push('Standby em vídeo: "' + t.standby.title + '" — ' + t.standby.subtitle);
+    }
+    if (isLiveAvatar) {
+      includes.push('Live Avatar (2D voice-reactive)');
     }
     includes.push(widgets.length + ' widget(s): ' +
       (widgets.length ? widgets.map(function (w) { return w.name; }).join(', ') : 'nenhum'));
@@ -45,10 +49,10 @@
       playId: 'theme_' + (t.themeId || t.id),
       name: t.name || 'Tema sem nome',
       author: t.author || 'Alive Studio',
-      tagline: t.description || 'Tema de overlay para a sua live.',
-      description: (t.description || 'Tema completo para overlay.') +
+      tagline: t.description || (isLiveAvatar ? 'Live Avatar reativo por voz para sua live.' : 'Tema de overlay para a sua live.'),
+      description: (t.description || (isLiveAvatar ? 'Pacote Live Avatar 2D reativo por voz.' : 'Tema completo para overlay.')) +
         ' Instalado direto no app Alive.',
-      category: 'tema',
+      category: isLiveAvatar ? 'liveavatar' : 'tema',
       price: 0,
       badge: 'new',
       featured: 96,
