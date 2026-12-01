@@ -490,7 +490,7 @@
 
     // Temas do storage (Telegram) chegam depois
     document.addEventListener('alive:themes', function (e) {
-      if (state.tab === 'comunidade') render();
+      if (state.tab === 'comunidade' || state.tab === 'liveavatar') render();
     });
 
     // Catálogo popular da aba Alive chegou em background → repinta a lista
