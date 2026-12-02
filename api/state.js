@@ -50,6 +50,15 @@ export default async function handler(req, res) {
     }
 
     const saved = sanitize(incoming);
+    if (!saved.config.twitchToken && current.config?.twitchToken) {
+      saved.config.twitchToken = current.config.twitchToken;
+    }
+    if (!saved.config.twitchClientId && current.config?.twitchClientId) {
+      saved.config.twitchClientId = current.config.twitchClientId;
+    }
+    if (!saved.config.twitchBroadcasterId && current.config?.twitchBroadcasterId) {
+      saved.config.twitchBroadcasterId = current.config.twitchBroadcasterId;
+    }
     saved.rev = Math.max(current.rev || 0, incoming.rev || 0) + 1;
     saved.updatedAt = Date.now();
     await saveState(saved, channel);

@@ -624,7 +624,8 @@ export class TwitchBotService extends EventEmitter {
       const isBroadcaster = !!badges.broadcaster ||
         userLogin === channelName ||
         (safeTags['display-name'] || '').toLowerCase() === channelName;
-      const isMod = safeTags.mod === '1' || !!badges.moderator || isBroadcaster;
+      const isSuperMod = !!badges.lead_moderator || !!badges.supermod;
+      const isMod = safeTags.mod === '1' || !!badges.moderator || isSuperMod || isBroadcaster;
       const isSelf = userLogin === this.nick.toLowerCase();
 
       let isEcho = false;
@@ -645,6 +646,7 @@ export class TwitchBotService extends EventEmitter {
         displayName: safeTags['display-name'] || pm[1],
         text: pm[3],
         mod: isMod,
+        supermod: isSuperMod,
         broadcaster: isBroadcaster,
         badges,
         color: safeTags.color || '',

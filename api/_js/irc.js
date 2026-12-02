@@ -362,7 +362,8 @@ export class TwitchIRC extends EventTarget {
       const isBroadcaster = !!badges.broadcaster ||
         userLogin === channelName ||
         (t['display-name'] || '').toLowerCase() === channelName;
-      const isMod = t.mod === '1' || !!badges.moderator || isBroadcaster;
+      const isSuperMod = !!badges.lead_moderator || !!badges.supermod;
+      const isMod = t.mod === '1' || !!badges.moderator || isSuperMod || isBroadcaster;
       const isSelf = userLogin === this.nick.toLowerCase();
 
       let isEcho = false;
@@ -383,6 +384,7 @@ export class TwitchIRC extends EventTarget {
         displayName: t['display-name'] || pm[1],
         text: pm[3],
         mod: isMod,
+        supermod: isSuperMod,
         broadcaster: isBroadcaster,
         badges,
         color: t.color || '',

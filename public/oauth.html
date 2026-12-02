@@ -152,12 +152,24 @@
           localStorage.setItem(LS_CHANNEL, login);
           localStorage.setItem(LS_USER, JSON.stringify(u));
 
-          // Avisa o backend do bot para autenticar imediatamente
-          fetch('/api/bot', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'start', channel: login, nick: login, token })
-          }).catch(() => {});
+          // Avisa o backend do bot para autenticar imediatamente e persistir o token do canal
+          try {
+            await Promise.race([
+              fetch('/api/bot', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  action: 'start',
+                  channel: login,
+                  nick: login,
+                  token,
+                  broadcasterId: u.id || '',
+                  clientId: '04ajnvlju5loqchkmzfl7v622veib6'
+                })
+              }),
+              new Promise((r) => setTimeout(r, 700))
+            ]);
+          } catch {}
 
           title.textContent = `Bem-vindo, @${u.display_name || login}!`;
           msg.innerHTML = `Sua conta Twitch foi conectada com sucesso.<br>

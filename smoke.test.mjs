@@ -357,4 +357,49 @@ await runner(msg('!playlist https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLr
 assert(store.state.now !== null, 'Playlist via URL iniciou primeira música');
 assert(store.state.queue.length > 0, 'Restante da playlist entrou na fila');
 
+console.log('\n32) Troca de categoria da live por streamer, mod e supermod');
+const catSent = [];
+const catCalls = [];
+const catRunner = createRunner({
+  store,
+  send: (t) => catSent.push(t),
+  resolveUrl: async () => ({ type: 'video', item: null, items: [] }),
+  searchQ: async () => [],
+  setCategory: async (query) => {
+    catCalls.push(query);
+    if (query === 'inexistente_xyz') return { ok: false, reason: 'not_found', query };
+    if (query === 'sem_token') return { ok: false, reason: 'no_token' };
+    if (query === 'sem_escopo') return { ok: false, reason: 'missing_scope' };
+    return { ok: true, category: { id: '509658', name: query }, broadcasterId: '999', clientId: 'cid' };
+  },
+});
+
+await catRunner(msg('!categoria Valorant', { userId: 'v1', displayName: 'ViewerComum', mod: false, broadcaster: false }));
+await catRunner(msg('!game Minecraft', { userId: 'vip1', displayName: 'VipComum', mod: false, broadcaster: false, badges: { vip: '1' } }));
+assert(catCalls.length === 0, 'Espectador comum e VIP não podem trocar categoria');
+
+await catRunner(msg('!categoria Just Chatting', { userId: 'mod1', displayName: 'ModTop', mod: true, broadcaster: false }));
+assert(catCalls.at(-1) === 'Just Chatting', 'Moderador trocou categoria com !categoria');
+assert(catSent.at(-1).includes('Just Chatting'), 'Confirmou nova categoria para moderador');
+
+await catRunner(msg('!game Counter-Strike 2', { userId: 'smod1', displayName: 'SuperMod', mod: false, broadcaster: false, badges: { lead_moderator: '1' } }));
+assert(catCalls.at(-1) === 'Counter-Strike 2', 'Supermod (lead_moderator) trocou categoria com !game');
+assert(catSent.at(-1).includes('Counter-Strike 2'), 'Confirmou nova categoria para supermod');
+
+await catRunner(msg('!cat League of Legends', { userId: 'st1', displayName: 'StreamerTop', mod: false, broadcaster: true }));
+assert(catCalls.at(-1) === 'League of Legends', 'Streamer trocou categoria com !cat');
+assert(store.state.config.twitchBroadcasterId === '999', 'Salvou broadcasterId no estado');
+
+await catRunner(msg('!jogo', { userId: 'mod1', displayName: 'ModTop', mod: true }));
+assert(catSent.at(-1).includes('Uso: !categoria'), 'Sem argumento exibe instrução de uso');
+
+await catRunner(msg('!categoria inexistente_xyz', { userId: 'mod1', displayName: 'ModTop', mod: true }));
+assert(catSent.at(-1).includes('não encontrada'), 'Categoria não encontrada informa o usuário');
+
+await catRunner(msg('!categoria sem_token', { userId: 'mod1', displayName: 'ModTop', mod: true }));
+assert(catSent.at(-1).includes('fazer login no painel'), 'Sem token orienta streamer a conectar no painel');
+
+await catRunner(msg('!categoria sem_escopo', { userId: 'mod1', displayName: 'ModTop', mod: true }));
+assert(catSent.at(-1).includes('channel:manage:broadcast'), 'Sem escopo orienta streamer a refazer login');
+
 console.log('\n✅ Smoke test concluído.\n');

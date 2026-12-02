@@ -17,8 +17,9 @@ export const COMMANDS = [
   { id: 'help',    cmd: '!ajuda',   aliases: ['!help', '!comandos', '!ayuda'],     who: 'all', desc: 'Lista os comandos disponíveis', usage: '!ajuda' },
   { id: 'ping',    cmd: '!ping',    aliases: [],                         who: 'all', desc: 'Verificar se o bot está vivo', usage: '!ping' },
   { id: 'addcom',  cmd: '!addcom',  aliases: [],                         who: 'mod', desc: 'Criar comando personalizado', usage: '!addcom <nome> <resposta>' },
-  { id: 'delcom',  cmd: '!delcom',  aliases: [],                         who: 'mod', desc: 'Apagar comando personalizado', usage: '!delcom <nome>' },
-  { id: 'ia',      cmd: '!ia',      aliases: ['!ai'],                    who: 'all', desc: 'Pergunta para a IA (ou !ia on/off)', usage: '!ia <pergunta> | !ia on | !ia off' },
+  { id: 'delcom',   cmd: '!delcom',    aliases: [],                         who: 'mod', desc: 'Apagar comando personalizado', usage: '!delcom <nome>' },
+  { id: 'ia',       cmd: '!ia',        aliases: ['!ai'],                    who: 'all', desc: 'Pergunta para a IA (ou !ia on/off)', usage: '!ia <pergunta> | !ia on | !ia off' },
+  { id: 'category', cmd: '!categoria', aliases: ['!cat', '!game', '!jogo', '!category', '!setgame', '!setcategory'], who: 'mod', desc: 'Trocar a categoria/jogo da live na Twitch', usage: '!categoria <nome do jogo>' },
 ];
 
 export function buildSystemPrompt(customPersonality = '', lang = 'pt') {
@@ -134,17 +135,102 @@ export function canUserRun(perm, msg) {
   if (msg.broadcaster) return true; // Streamer tem permissão máxima sempre
   if (msg.channel && (msg.login || '').toLowerCase() === msg.channel.toLowerCase()) return true;
   if (msg.channel && (msg.displayName || '').toLowerCase() === msg.channel.toLowerCase()) return true;
+  const isModOrSuper = !!msg.mod || !!msg.supermod || !!msg.badges?.moderator || !!msg.badges?.lead_moderator || !!msg.badges?.supermod;
   if (!perm || perm === 'all') return true;
   if (perm === 'sub') {
-    return !!msg.mod || !!msg.badges?.vip || !!msg.subscriber || !!msg.badges?.subscriber;
+    return isModOrSuper || !!msg.badges?.vip || !!msg.subscriber || !!msg.badges?.subscriber;
   }
   if (perm === 'vip') {
-    return !!msg.mod || !!msg.badges?.vip;
+    return isModOrSuper || !!msg.badges?.vip;
   }
   if (perm === 'mod') {
-    return !!msg.mod;
+    return isModOrSuper;
   }
   return false;
+}
+
+export async function changeTwitchCategory(query, cfg = {}, deps = {}) {
+  const q = String(query || '').trim();
+  if (!q) return { ok: false, reason: 'empty_query' };
+
+  if (typeof deps.setCategory === 'function') {
+    return await deps.setCategory(q, cfg);
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      let token = String(cfg.twitchToken || '').replace(/^oauth:/i, '').trim();
+      if (!token) {
+        try { token = String(localStorage.getItem('alive.token') || '').replace(/^oauth:/i, '').trim(); } catch {}
+      }
+      const res = await fetch('/api/twitch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'setCategory', channel: cfg.channel || '', query: q, token }),
+      });
+      const data = await res.json().catch(() => null);
+      if (data && typeof data === 'object') return data;
+      return { ok: false, reason: 'api_error', status: res.status };
+    } catch (e) {
+      return { ok: false, reason: 'network_error', error: e.message };
+    }
+  }
+
+  const token = String(cfg.twitchToken || '').replace(/^oauth:/i, '').trim();
+  if (!token) return { ok: false, reason: 'no_token' };
+
+  try {
+    const valRes = await fetch('https://id.twitch.tv/oauth2/validate', {
+      headers: { Authorization: `OAuth ${token}` },
+    });
+    if (!valRes.ok) return { ok: false, reason: 'invalid_token' };
+    const val = await valRes.json().catch(() => null);
+    if (!val || !val.user_id) return { ok: false, reason: 'invalid_token' };
+
+    if (Array.isArray(val.scopes) && !val.scopes.includes('channel:manage:broadcast')) {
+      return { ok: false, reason: 'missing_scope' };
+    }
+
+    const broadcasterId = String(val.user_id || cfg.twitchBroadcasterId || '').trim();
+    const clientId = String(val.client_id || cfg.twitchClientId || '04ajnvlju5loqchkmzfl7v622veib6').trim();
+    const headers = { Authorization: `Bearer ${token}`, 'Client-Id': clientId };
+
+    let cat = null;
+    const searchRes = await fetch(`https://api.twitch.tv/helix/search/categories?query=${encodeURIComponent(q)}&first=10`, { headers });
+    if (searchRes.ok) {
+      const sj = await searchRes.json().catch(() => null);
+      const list = Array.isArray(sj?.data) ? sj.data : [];
+      cat = list.find((c) => String(c.name || '').toLowerCase() === q.toLowerCase()) || list[0] || null;
+    }
+
+    if (!cat) {
+      const gameRes = await fetch(`https://api.twitch.tv/helix/games?name=${encodeURIComponent(q)}`, { headers });
+      if (gameRes.ok) {
+        const gj = await gameRes.json().catch(() => null);
+        cat = gj?.data?.[0] || null;
+      }
+    }
+
+    if (!cat || !cat.id) {
+      return { ok: false, reason: 'not_found', query: q };
+    }
+
+    const patchRes = await fetch(`https://api.twitch.tv/helix/channels?broadcaster_id=${encodeURIComponent(broadcasterId)}`, {
+      method: 'PATCH',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ game_id: String(cat.id) }),
+    });
+
+    if (patchRes.ok) {
+      return { ok: true, category: { id: String(cat.id), name: String(cat.name || q) }, broadcasterId, clientId };
+    }
+    if (patchRes.status === 401 || patchRes.status === 403) {
+      return { ok: false, reason: 'unauthorized', status: patchRes.status };
+    }
+    return { ok: false, reason: 'api_error', status: patchRes.status };
+  } catch (e) {
+    return { ok: false, reason: 'network_error', error: e.message };
+  }
 }
 
 function aliasMap() {
@@ -170,7 +256,7 @@ export function fillVars(text, msgOrUser, s) {
     .replaceAll('{tocadas}', String(s.stats.played || 0));
 }
 
-export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchAi }) {
+export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchAi, setCategory }) {
   const lastAny = new Map();   // userId -> ts (cooldown global)
   const lastKey = new Map();   // userId:cmd -> ts (cooldown por comando/usuário)
   const lastWarn = new Map();  // aviso de cooldown já enviado
@@ -745,6 +831,66 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     ));
   }
 
+  async function cmdCategory(args, msg) {
+    const query = args.join(' ').trim();
+    if (!query) {
+      return send(L(
+        'Uso: !categoria <nome do jogo/categoria>',
+        'Usage: !category <game/category name>',
+        'Uso: !categoria <nombre del juego/categoría>'
+      ));
+    }
+
+    const res = await changeTwitchCategory(query, store.state.config || {}, { setCategory });
+    if (res?.ok && res.category) {
+      store.update((st) => {
+        if (res.broadcasterId) st.config.twitchBroadcasterId = res.broadcasterId;
+        if (res.clientId) st.config.twitchClientId = res.clientId;
+        pushLog(st, 'cmd', `${msg.displayName} alterou a categoria para ${res.category.name}`);
+      });
+      return send(L(
+        `@${msg.displayName} Categoria da live alterada para: ${res.category.name}`,
+        `@${msg.displayName} Stream category changed to: ${res.category.name}`,
+        `@${msg.displayName} Categoría del directo cambiada a: ${res.category.name}`
+      ));
+    }
+
+    const reason = res?.reason || 'api_error';
+    if (reason === 'no_token') {
+      return send(L(
+        `@${msg.displayName} O streamer precisa fazer login no painel do Alive Bot para autorizar a troca de categoria.`,
+        `@${msg.displayName} The streamer needs to log in to the Alive Bot dashboard to authorize category changes.`,
+        `@${msg.displayName} El streamer debe iniciar sesión en el panel de Alive Bot para autorizar el cambio de categoría.`
+      ));
+    }
+    if (reason === 'missing_scope') {
+      return send(L(
+        `@${msg.displayName} Permissão ausente (channel:manage:broadcast). O streamer precisa refazer o login no painel.`,
+        `@${msg.displayName} Missing permission (channel:manage:broadcast). The streamer needs to re-login on the dashboard.`,
+        `@${msg.displayName} Falta permiso (channel:manage:broadcast). El streamer debe volver a iniciar sesión en el panel.`
+      ));
+    }
+    if (reason === 'invalid_token' || reason === 'unauthorized') {
+      return send(L(
+        `@${msg.displayName} Token da Twitch expirado ou inválido. O streamer precisa reconectar no painel.`,
+        `@${msg.displayName} Twitch token expired or invalid. The streamer needs to reconnect on the dashboard.`,
+        `@${msg.displayName} Token de Twitch expirado o inválido. El streamer debe reconectar en el panel.`
+      ));
+    }
+    if (reason === 'not_found') {
+      return send(L(
+        `@${msg.displayName} Categoria "${query}" não encontrada na Twitch.`,
+        `@${msg.displayName} Category "${query}" not found on Twitch.`,
+        `@${msg.displayName} Categoría "${query}" no encontrada en Twitch.`
+      ));
+    }
+    return send(L(
+      `@${msg.displayName} Não foi possível alterar a categoria agora. Tente novamente.`,
+      `@${msg.displayName} Could not change the category right now. Try again.`,
+      `@${msg.displayName} No se pudo cambiar la categoría ahora. Intenta de nuevo.`
+    ));
+  }
+
   async function cmdIa(args, msg) {
     const sub = (args[0] || '').toLowerCase();
     const isStreamer = !!msg.broadcaster ||
@@ -1107,7 +1253,7 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     play: cmdPlay, skip: cmdSkip, queue: cmdQueue, np: cmdNp, vol: cmdVol,
     pause: cmdPause, resume: cmdResume, stop: cmdStop, remove: cmdRemove,
     clear: cmdClear, shuffle: cmdShuffle, help: cmdHelp, ping: cmdPing,
-    addcom: cmdAddcom, delcom: cmdDelcom, ia: cmdIa,
+    addcom: cmdAddcom, delcom: cmdDelcom, ia: cmdIa, category: cmdCategory,
   };
 
   const ALIASES = aliasMap();

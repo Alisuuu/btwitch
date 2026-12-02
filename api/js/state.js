@@ -21,6 +21,9 @@ export function defaultState() {
     config: {
       channel: '',                 // canal alvo (sem #)
       botNick: '',                 // nick da conta do bot
+      twitchToken: '',             // token OAuth do streamer (para ações Helix como trocar categoria)
+      twitchClientId: '',          // client_id do token do streamer
+      twitchBroadcasterId: '',     // user_id do streamer na Twitch
       language: 'pt',              // pt | en | es
       allowEveryonePlay: true,     // qualquer um pode pedir música
       perUserCooldown: 15,         // segundos entre pedidos por usuário
@@ -35,7 +38,7 @@ export function defaultState() {
       commands: {
         play: 1, skip: 1, queue: 1, np: 1, vol: 1, pause: 1, resume: 1,
         stop: 1, remove: 1, clear: 1, shuffle: 1, help: 1, ping: 1,
-        addcom: 1, delcom: 1, ia: 1,
+        addcom: 1, delcom: 1, ia: 1, category: 1,
       },
       cmdPermissions: {
         play: 'all',
@@ -54,6 +57,7 @@ export function defaultState() {
         addcom: 'mod',
         delcom: 'mod',
         ia: 'all',
+        category: 'mod',
       },
       ai: {
         enabled: true,
@@ -232,6 +236,9 @@ export function sanitize(raw) {
 
   out.config.channel = String(out.config.channel || '').replace(/^#/, '').trim().toLowerCase();
   out.config.botNick = String(out.config.botNick || '').trim().toLowerCase();
+  out.config.twitchToken = String(out.config.twitchToken || '').replace(/^oauth:/i, '').trim();
+  out.config.twitchClientId = String(out.config.twitchClientId || '').trim();
+  out.config.twitchBroadcasterId = String(out.config.twitchBroadcasterId || '').trim();
   out.config.language = ['pt', 'en', 'es'].includes(String(out.config.language || '').toLowerCase())
     ? String(out.config.language).toLowerCase()
     : 'pt';

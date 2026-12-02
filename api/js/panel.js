@@ -555,14 +555,15 @@ function switchTab(name) {
       } catch { /* */ }
     }
   });
+  const l = getCurrentLang();
   const tabTitles = {
-    fila: 'Estúdio & Fila',
-    widget: 'Widget de Música',
-    comandos: 'Comandos do Chat',
-    timers: 'Temporizadores',
-    ia: 'Inteligência Artificial',
-    config: 'Configuração Geral',
-    discord: 'Discord Live',
+    fila: pt(l, 'tab_fila_full'),
+    widget: pt(l, 'tab_widget'),
+    comandos: pt(l, 'tab_comandos_chat'),
+    timers: pt(l, 'tab_timers_full'),
+    ia: pt(l, 'tab_ia_full'),
+    config: pt(l, 'tab_config_full_title'),
+    discord: pt(l, 'tab_discord_full'),
   };
   const currentBadge = $('#topbarCurrentTabBadge');
   if (currentBadge && tabTitles[name]) {
@@ -703,7 +704,7 @@ function renderUserHeader() {
     const displayName = user?.display_name || user?.login || ch;
     if (nameLabel) nameLabel.textContent = displayName;
     if (dropdownUser) dropdownUser.textContent = '@' + displayName;
-    if (dropdownChannel) dropdownChannel.textContent = 'Canal: #' + ch;
+    if (dropdownChannel) dropdownChannel.textContent = pt(getCurrentLang(), 'dropdown_channel_prefix') + ch;
     if (avatar) {
       if (user?.profile_image_url) {
         avatar.src = user.profile_image_url;
@@ -871,7 +872,7 @@ function renderEvents(s) {
   }
   const syncInfo = $('#syncInfo');
   if (syncInfo) {
-    syncInfo.textContent = `rev ${s.rev} · sincronizado às ${new Date(s.updatedAt).toLocaleTimeString()}`;
+    syncInfo.textContent = `rev ${s.rev} · ${pt(getCurrentLang(), 'sync_rev_at')} ${new Date(s.updatedAt).toLocaleTimeString()}`;
   }
 }
 
@@ -888,7 +889,7 @@ function buildAuthUrl(clientId) {
     `?client_id=${encodeURIComponent(cid)}` +
     `&redirect_uri=${encodeURIComponent(redirect)}` +
     '&response_type=token' +
-    `&scope=${encodeURIComponent('chat:read chat:edit')}` +
+    `&scope=${encodeURIComponent('chat:read chat:edit channel:manage:broadcast')}` +
     '&force_verify=true';
 }
 window.buildAuthUrl = buildAuthUrl;
@@ -928,6 +929,8 @@ async function checkAuthCallback() {
       store.setChannel(targetChannel);
       store.update((s) => {
         s.config.channel = targetChannel;
+        s.config.twitchToken = token;
+        s.config.twitchClientId = clientId;
       });
       toast(`Bem-vindo, @${login}! Painel conectado com segurança.`, 5000);
       history.replaceState(null, '', location.pathname);
@@ -938,7 +941,7 @@ async function checkAuthCallback() {
       fetch('/api/bot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'start', channel: targetChannel, nick: login, token })
+        body: JSON.stringify({ action: 'start', channel: targetChannel, nick: login, token, clientId })
       }).catch(() => {});
 
       connect().catch(console.error);
@@ -1092,7 +1095,12 @@ async function loginWithToken(rawToken) {
     localStorage.setItem('alive.user', JSON.stringify(userObj));
     currentChannel = login;
     store.setChannel(login);
-    store.update((s) => { s.config.channel = login; });
+    store.update((s) => {
+      s.config.channel = login;
+      s.config.twitchToken = cleanToken;
+      s.config.twitchClientId = cid;
+      if (userObj.id) s.config.twitchBroadcasterId = String(userObj.id);
+    });
 
     const authGate = $('#authGate');
     if (authGate) authGate.style.display = 'none';
@@ -1104,7 +1112,7 @@ async function loginWithToken(rawToken) {
     fetch('/api/bot', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'start', channel: login }),
+      body: JSON.stringify({ action: 'start', channel: login, nick: login, token: cleanToken, clientId: cid, broadcasterId: userObj.id || '' }),
     }).catch(() => {});
   } catch (err) {
     toast(`Erro ao autenticar: ${err.message}`, 'error');
@@ -1315,10 +1323,11 @@ function renderNow(s) {
   }
 
   if (!now) {
+    const l = getCurrentLang();
     $('#nowThumb').removeAttribute('src');
-    $('#nowKicker').textContent = 'SEM MÚSICA';
-    $('#nowTitle').textContent = 'Nada tocando';
-    $('#nowSub').textContent = 'Peça uma música com !play no chat ou use a busca';
+    $('#nowKicker').textContent = pt(l, 'now_kicker_idle');
+    $('#nowTitle').textContent = pt(l, 'now_title_idle');
+    $('#nowSub').textContent = pt(l, 'now_sub_idle');
     $('#nowFill').style.width = '0%';
     $('#nowCur').textContent = '0:00';
     $('#nowDur').textContent = '0:00';
@@ -1326,11 +1335,12 @@ function renderNow(s) {
     return;
   }
 
+  const l = getCurrentLang();
   const thumb = now.thumb || thumbFor(now.id);
   if ($('#nowThumb').getAttribute('src') !== thumb) $('#nowThumb').src = thumb;
-  $('#nowKicker').textContent = now.paused ? 'PAUSADO' : 'TOCANDO AGORA';
+  $('#nowKicker').textContent = now.paused ? pt(l, 'now_kicker_paused') : pt(l, 'now_kicker_playing');
   $('#nowTitle').textContent = now.title;
-  $('#nowSub').textContent = [now.channel, now.requestedBy ? 'pedido por ' + now.requestedBy : '']
+  $('#nowSub').textContent = [now.channel, now.requestedBy ? pt(l, 'now_requested_by') + now.requestedBy : '']
     .filter(Boolean).join(' · ');
 
   if (posCache.id !== now.id || posCache.pos !== now.position) {
@@ -1373,10 +1383,12 @@ function renderQueue(s) {
   if (sig === queueSig) return;
   queueSig = sig;
 
+  const l = getCurrentLang();
   $('#queueCount').textContent = String(s.queue.length);
   const list = $('#queueList');
   if (!s.queue.length) {
-    list.innerHTML = '<li class="empty">Fila vazia — envie !play no chat ou adicione pela busca.</li>';
+    list.innerHTML = `<li class="empty">${esc(pt(l, 'queue_empty'))}</li>`;
+    renderHistory(s);
     return;
   }
   list.innerHTML = s.queue.map((x, i) => `
@@ -1385,7 +1397,7 @@ function renderQueue(s) {
       <img class="q-thumb" src="${esc(x.thumb || thumbFor(x.id))}" alt="" loading="lazy">
       <div class="q-main">
         <div class="q-title">${esc(x.title)}</div>
-        <div class="q-sub">${esc(x.channel || '')} · pedido por <b>${esc(x.requestedBy)}</b>${x.duration ? ' · ' + fmtTime(x.duration) : ''}</div>
+        <div class="q-sub">${esc(x.channel || '')} · ${esc(pt(l, 'now_requested_by'))}<b>${esc(x.requestedBy)}</b>${x.duration ? ' · ' + fmtTime(x.duration) : ''}</div>
       </div>
       <div class="q-acts">
         <button data-act="up" data-i="${i}" title="Subir">${icon('chevron-up', { size: 13 })}</button>
@@ -1399,9 +1411,10 @@ function renderQueue(s) {
 function renderHistory(s) {
   const el = $('#historyList');
   if (!el) return;
+  const l = getCurrentLang();
   const hist = s.history || [];
   if (!hist.length) {
-    el.innerHTML = '<li class="empty">Nenhuma música tocada ainda nesta sessão.</li>';
+    el.innerHTML = `<li class="empty">${esc(pt(l, 'history_empty'))}</li>`;
     return;
   }
   el.innerHTML = hist.slice(-8).reverse().map((x, idx) => `
@@ -1409,7 +1422,7 @@ function renderHistory(s) {
       <img class="q-thumb" src="${esc(x.thumb || thumbFor(x.id))}" alt="" loading="lazy">
       <div class="q-main">
         <div class="q-title">${esc(x.title)}</div>
-        <div class="q-sub">${esc(x.channel || '')} · pedido por <b>${esc(x.requestedBy)}</b></div>
+        <div class="q-sub">${esc(x.channel || '')} · ${esc(pt(l, 'now_requested_by'))}<b>${esc(x.requestedBy)}</b></div>
       </div>
       <div class="q-acts">
         <button class="btn ghost small" data-readd="${idx}" title="Tocar novamente">${icon('plus', { size: 12 })}</button>
@@ -1465,26 +1478,27 @@ $('#btnPause').addEventListener('click', () => {
 
 $('#btnSkip').addEventListener('click', () => {
   markUserInteracted();
-  if (!store.state.now) return toast('Nada tocando.');
+  if (!store.state.now) return toast(pt(getCurrentLang(), 'now_title_idle'));
   store.update((s) => advanceQueue(s));
   store.flush();
-  toast('Música pulada.');
+  toast(pt(getCurrentLang(), 'toast_skipped'));
 });
 
 $('#btnStop').addEventListener('click', () => {
   markUserInteracted();
-  if (!store.state.now && !store.state.queue.length) return toast('Já está parado.');
-  if (!confirm('Deseja parar a reprodução e limpar a fila?')) return;
+  const l = getCurrentLang();
+  if (!store.state.now && !store.state.queue.length) return toast(pt(l, 'toast_already_stopped'));
+  if (!confirm(pt(l, 'confirm_stop_queue'))) return;
   try { panelPlayer?.stopVideo?.(); } catch { /* */ }
   curPlayingId = null;
   store.update((s) => {
     s.now = null;
     s.queue = [];
     s.skip = null;
-    pushLog(s, 'stop', 'Reprodução interrompida pelo painel');
+    pushLog(s, 'stop', pt(l, 'toast_stopped'));
   });
   store.flush();
-  toast('Reprodução parada.');
+  toast(pt(l, 'toast_stopped'));
 });
 
 $('#btnShuffle').addEventListener('click', () => {
@@ -1654,26 +1668,28 @@ function renderCmds(s) {
   if (sig === cmdSig) return;
   cmdSig = sig;
 
+  const l = getCurrentLang();
   const perms = s.config.cmdPermissions || {};
 
   const tbody = $('#cmdTable tbody');
   if (tbody) {
     tbody.innerHTML = COMMANDS.map((c) => {
       const p = perms[c.id] || c.who || 'all';
+      const desc = pt(l, 'cmd_desc_' + c.id);
       return `
         <tr>
           <td><code>${esc(c.cmd)}</code>${c.aliases.length ? `<div class="hint">${c.aliases.map(esc).join(' ')}</div>` : ''}</td>
-          <td>${esc(c.desc)}${c.usage ? `<div class="hint"><code>${esc(c.usage)}</code></div>` : ''}</td>
+          <td>${esc(desc !== ('cmd_desc_' + c.id) ? desc : c.desc)}${c.usage ? `<div class="hint"><code>${esc(c.usage)}</code></div>` : ''}</td>
           <td>
-            <select class="cmd-perm-select" data-cmd-perm="${c.id}" title="Quem pode usar ${esc(c.cmd)}">
-              <option value="all" ${p === 'all' ? 'selected' : ''}>Todos</option>
-              <option value="sub" ${p === 'sub' ? 'selected' : ''}>Inscritos (Subs)</option>
-              <option value="vip" ${p === 'vip' ? 'selected' : ''}>VIPs e Mods</option>
-              <option value="mod" ${p === 'mod' ? 'selected' : ''}>Apenas Mods</option>
+            <select class="cmd-perm-select" data-cmd-perm="${c.id}" title="${esc(c.cmd)}">
+              <option value="all" ${p === 'all' ? 'selected' : ''}>${esc(pt(l, 'perm_all'))}</option>
+              <option value="sub" ${p === 'sub' ? 'selected' : ''}>${esc(pt(l, 'perm_sub'))}</option>
+              <option value="vip" ${p === 'vip' ? 'selected' : ''}>${esc(pt(l, 'perm_vip'))}</option>
+              <option value="mod" ${p === 'mod' ? 'selected' : ''}>${esc(pt(l, 'perm_mod'))}</option>
             </select>
           </td>
           <td>
-            <label class="switch" title="${s.config.commands[c.id] ? 'Desativar comando' : 'Ativar comando'}">
+            <label class="switch" title="${esc(s.config.commands[c.id] ? pt(l, 'cmd_disable_title') : pt(l, 'cmd_enable_title'))}">
               <input type="checkbox" data-cmd="${c.id}" ${s.config.commands[c.id] ? 'checked' : ''}>
               <span></span>
             </label>
@@ -1694,7 +1710,7 @@ function renderCmds(s) {
             <span class="cn">!${esc(name)}</span>
             <span class="ct">${esc(c.text)}</span>
             <span class="cm">cd ${Number(c.cd) || 0}s · ${esc(permLabel(p))}</span>
-            <button data-edit="${esc(name)}">editar</button>
+            <button data-edit="${esc(name)}">${esc(pt(l, 'cmd_edit_btn'))}</button>
             <button class="del" data-del="${esc(name)}">${icon('trash-2', { size: 11 })}</button>
           </li>
         `;
@@ -2109,7 +2125,8 @@ function syncWidgetForm(s) {
   if ($('#valText')) $('#valText').textContent = textColor;
   if ($('#wBgOpacity')) $('#wBgOpacity').value = opacity;
   if ($('#valOpacityLabel')) {
-    $('#valOpacityLabel').textContent = opacity === 0 ? '0% (100% Transparente)' : `${opacity}% ${opacity === 100 ? '(Sólido)' : '(Translúcido)'}`;
+    const l = getCurrentLang();
+    $('#valOpacityLabel').textContent = opacity === 0 ? `0% (${pt(l, 'w_opacity_transparent')})` : `${opacity}% (${opacity === 100 ? pt(l, 'w_opacity_solid') : pt(l, 'w_opacity_translucent')})`;
   }
 
   if ($('#wArt')) $('#wArt').checked = (w.showArt !== 0);
@@ -2220,7 +2237,8 @@ function bindWidgetForm() {
   $('#wBgOpacity')?.addEventListener('input', (e) => {
     const val = Number(e.target.value);
     if ($('#valOpacityLabel')) {
-      $('#valOpacityLabel').textContent = val === 0 ? '0% (100% Transparente)' : `${val}% ${val === 100 ? '(Sólido)' : '(Translúcido)'}`;
+      const l = getCurrentLang();
+      $('#valOpacityLabel').textContent = val === 0 ? `0% (${pt(l, 'w_opacity_transparent')})` : `${val}% (${val === 100 ? pt(l, 'w_opacity_solid') : pt(l, 'w_opacity_translucent')})`;
     }
     store.update((s) => {
       s.config.widget = s.config.widget || {};
@@ -2326,7 +2344,8 @@ function syncConfigForm(s) {
     if ($('#cfgSecret')) $('#cfgSecret').value = localStorage.getItem(LS_SECRET) || '';
   } catch { /* storage indisponível */ }
 
-  const curLang = normalizeLang(c.language || localStorage.getItem('alive.lang') || 'pt');
+  const storedLang = (() => { try { return localStorage.getItem('alive.lang'); } catch { return ''; } })();
+  const curLang = normalizeLang(storedLang || c.language || 'pt');
   if ($('#cfgLang')) $('#cfgLang').value = curLang;
   if ($('#cfgLangTop')) $('#cfgLangTop').value = curLang;
   applyPanelI18n(curLang);
@@ -2407,18 +2426,54 @@ function saveConfig() {
   toast(pt(selectedLang, 'cfg_saved_toast'));
 }
 
+function getCurrentLang() {
+  try {
+    const stored = localStorage.getItem('alive.lang');
+    if (stored) return normalizeLang(stored);
+  } catch { /* */ }
+  return normalizeLang($('#cfgLang')?.value || $('#cfgLangTop')?.value || store?.state?.config?.language || 'pt');
+}
+
 function setLanguagePreference(rawLang) {
   const l = normalizeLang(rawLang);
   try { localStorage.setItem('alive.lang', l); } catch { /* */ }
   if ($('#cfgLang')) $('#cfgLang').value = l;
   if ($('#cfgLangTop')) $('#cfgLangTop').value = l;
   applyPanelI18n(l);
+  if (typeof window !== 'undefined') window.__aliveT = (k) => pt(getCurrentLang(), k);
+  const activeTab = document.querySelector('.tab.active')?.dataset?.tab || 'fila';
+  const tabTitles = {
+    fila: pt(l, 'tab_fila_full'),
+    widget: pt(l, 'tab_widget'),
+    comandos: pt(l, 'tab_comandos_chat'),
+    timers: pt(l, 'tab_timers_full'),
+    ia: pt(l, 'tab_ia_full'),
+    config: pt(l, 'tab_config_full_title'),
+    discord: pt(l, 'tab_discord_full'),
+  };
+  if ($('#topbarCurrentTabBadge') && tabTitles[activeTab]) {
+    $('#topbarCurrentTabBadge').textContent = tabTitles[activeTab];
+  }
   if (typeof store !== 'undefined' && store?.update) {
     store.update((s) => {
       if (!s.config) s.config = {};
       s.config.language = l;
     });
     store.flush();
+    queueSig = '';
+    cmdSig = '';
+    try { renderNow(store.state); } catch { /* */ }
+    try { renderQueue(store.state); } catch { /* */ }
+    try { renderHistory(store.state); } catch { /* */ }
+    try { renderCmds(store.state); } catch { /* */ }
+    try { updateAiStatusBadge(!!store.state?.config?.ai?.enabled); } catch { /* */ }
+  }
+  const testInp = $('#aiTestPrompt');
+  if (testInp) {
+    const defaults = [pt('pt', 'ai_test_default_q'), pt('en', 'ai_test_default_q'), pt('es', 'ai_test_default_q')];
+    if (!testInp.value.trim() || defaults.includes(testInp.value.trim())) {
+      testInp.value = pt(l, 'ai_test_default_q');
+    }
   }
 }
 
@@ -2447,13 +2502,14 @@ let isEditingAiPrompt = false;
 function updateAiStatusBadge(enabled) {
   const badge = $('#aiStatusBadge');
   if (!badge) return;
+  const l = getCurrentLang();
   if (enabled) {
-    badge.textContent = '● ATIVA NO CHAT';
+    badge.textContent = pt(l, 'ai_active');
     badge.style.background = 'rgba(0, 243, 255, 0.15)';
     badge.style.color = '#00f3ff';
     badge.style.borderColor = 'rgba(0, 243, 255, 0.35)';
   } else {
-    badge.textContent = '○ DESATIVADA';
+    badge.textContent = pt(l, 'ai_inactive');
     badge.style.background = 'rgba(239, 68, 68, 0.15)';
     badge.style.color = '#f87171';
     badge.style.borderColor = 'rgba(239, 68, 68, 0.35)';
@@ -2559,45 +2615,33 @@ function bindIaTabEvents() {
   };
 
   $('#btnPresetDefault')?.addEventListener('click', () => {
-    applyPreset(
-      'COM O STREAMER ([STREAMER / SEU MESTRE]): Puxe o saco dele descaradamente! Trate-o como um gênio perfeito, seja doce, bajuladora, leal e prestativa.\nCOM OS ESPECTADORES ([ESPECTADOR]): Seja ácida, fria, debochada, sarcástica e sem paciência com perguntas bobas.',
-      'Padrão Oficial'
-    );
+    const l = getCurrentLang();
+    applyPreset(pt(l, 'ai_preset_def_p'), pt(l, 'ai_preset_def_t'));
   });
 
   $('#btnPresetSweet')?.addEventListener('click', () => {
-    applyPreset(
-      'Você é uma IA extremamente doce, carinhosa, fofa e gentil com todos do chat sem exceção. Seja acolhedora e trate todos com muito afeto, paciência e carinho.',
-      'Doce & Fofa'
-    );
+    const l = getCurrentLang();
+    applyPreset(pt(l, 'ai_preset_sweet_p'), pt(l, 'ai_preset_sweet_t'));
   });
 
   $('#btnPresetGamer')?.addEventListener('click', () => {
-    applyPreset(
-      'Você é uma IA gamer descontraída, cheia de energia, hype e zoeira de gameplay. Usa gírias de live (pog, gg, cringe, tankou, noob, focado), brinca com as jogadas e interage como uma amiga parceira da stream.',
-      'Gamer & Hype'
-    );
+    const l = getCurrentLang();
+    applyPreset(pt(l, 'ai_preset_gamer_p'), pt(l, 'ai_preset_gamer_t'));
   });
 
   $('#btnPresetSarcastic')?.addEventListener('click', () => {
-    applyPreset(
-      'Você é uma IA com humor ácido, ultra sarcástica e debochada com todo mundo. Dá respostas afiadas com ironia fina, deboche inteligente e piadas rápidas.',
-      '100% Sarcástica'
-    );
+    const l = getCurrentLang();
+    applyPreset(pt(l, 'ai_preset_sarc_p'), pt(l, 'ai_preset_sarc_t'));
   });
 
   $('#btnPresetInstructor')?.addEventListener('click', () => {
-    applyPreset(
-      'Você é a guia oficial da live. Educada, prestativa e atenciosa, você esclarece dúvidas sobre os jogos da live, passa dicas, ajuda os espectadores a pedirem músicas e mantém o chat animado e informado.',
-      'Guia da Live'
-    );
+    const l = getCurrentLang();
+    applyPreset(pt(l, 'ai_preset_inst_p'), pt(l, 'ai_preset_inst_t'));
   });
 
   $('#btnClearAiPrompt')?.addEventListener('click', () => {
-    applyPreset(
-      'COM O STREAMER ([STREAMER / SEU MESTRE]): Puxe o saco dele descaradamente! Trate-o como um gênio perfeito, seja doce, bajuladora, leal e prestativa.\nCOM OS ESPECTADORES ([ESPECTADOR]): Seja ácida, fria, debochada, sarcástica e sem paciência com perguntas bobas.',
-      'Padrão Oficial'
-    );
+    const l = getCurrentLang();
+    applyPreset(pt(l, 'ai_preset_def_p'), pt(l, 'ai_preset_def_t'));
   });
 
   $('#btnTestAi')?.addEventListener('click', async () => {
@@ -2605,12 +2649,13 @@ function bindIaTabEvents() {
     const statusEl = $('#aiSimStatus');
     const btn = $('#btnTestAi');
     const promptInput = $('#aiTestPrompt');
-    const prompt = (promptInput?.value || 'Quem é você e o que faz na live?').trim();
+    const l = getCurrentLang();
+    const prompt = (promptInput?.value || pt(l, 'ai_test_default_q')).trim();
 
     if (btn) btn.disabled = true;
-    if (statusEl) statusEl.textContent = 'Pensando...';
+    if (statusEl) statusEl.textContent = pt(l, 'ai_sim_thinking');
     if (resultEl) {
-      resultEl.textContent = 'Processando resposta no chat...';
+      resultEl.textContent = pt(l, 'ai_sim_processing');
       resultEl.style.color = '#a1a1aa';
     }
 
@@ -2625,8 +2670,9 @@ function bindIaTabEvents() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          prompt: `[Contexto da Live: Canal #${currentChannel || 'streamer'}] [STREAMER / SEU MESTRE] ${prompt}`,
+          prompt: `[Stream Context: #${currentChannel || 'streamer'}] ${prompt}`,
           channel: currentChannel,
+          lang: l,
           systemPrompt,
           model,
           apiKey,

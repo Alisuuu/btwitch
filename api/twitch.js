@@ -1,11 +1,48 @@
-// POST /api/twitch/user {token, clientId} -> {login, display_name, id, profile_image_url}
-// Valida o token contra a API da Twitch e descobre a conta autenticada.
+// POST /api/twitch {token, clientId} -> {login, display_name, id, profile_image_url}
+// POST /api/twitch {action: 'setCategory', channel, query, token} -> {ok, category, reason}
+import { changeTwitchCategory } from './js/commands.js';
+import { loadState, saveState } from './_lib/store.js';
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'method not allowed' });
+  }
+
+  if (req.body?.action === 'setCategory') {
+    const channel = String(req.body?.channel || '').replace(/^#/, '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+    const query = String(req.body?.query || '').trim();
+    const s = channel ? await loadState(channel) : null;
+    const bodyToken = String(req.body?.token || '').replace(/^oauth:/i, '').trim();
+    const token = bodyToken || s?.config?.twitchToken || '';
+    const result = await changeTwitchCategory(query, {
+      ...(s?.config || {}),
+      channel,
+      twitchToken: token,
+    });
+    if (result?.ok && s) {
+      let changed = false;
+      if (bodyToken && s.config.twitchToken !== bodyToken) {
+        s.config.twitchToken = bodyToken;
+        changed = true;
+      }
+      if (result.broadcasterId && s.config.twitchBroadcasterId !== result.broadcasterId) {
+        s.config.twitchBroadcasterId = result.broadcasterId;
+        changed = true;
+      }
+      if (result.clientId && s.config.twitchClientId !== result.clientId) {
+        s.config.twitchClientId = result.clientId;
+        changed = true;
+      }
+      if (changed) {
+        s.rev = (s.rev || 0) + 1;
+        s.updatedAt = Date.now();
+        await saveState(s, channel);
+      }
+    }
+    return res.status(200).json(result);
   }
 
   const token = String(req.body?.token || '').replace(/^oauth:/i, '').trim();

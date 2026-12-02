@@ -889,7 +889,7 @@ function buildAuthUrl(clientId) {
     `?client_id=${encodeURIComponent(cid)}` +
     `&redirect_uri=${encodeURIComponent(redirect)}` +
     '&response_type=token' +
-    `&scope=${encodeURIComponent('chat:read chat:edit')}` +
+    `&scope=${encodeURIComponent('chat:read chat:edit channel:manage:broadcast')}` +
     '&force_verify=true';
 }
 window.buildAuthUrl = buildAuthUrl;
@@ -929,6 +929,8 @@ async function checkAuthCallback() {
       store.setChannel(targetChannel);
       store.update((s) => {
         s.config.channel = targetChannel;
+        s.config.twitchToken = token;
+        s.config.twitchClientId = clientId;
       });
       toast(`Bem-vindo, @${login}! Painel conectado com segurança.`, 5000);
       history.replaceState(null, '', location.pathname);
@@ -939,7 +941,7 @@ async function checkAuthCallback() {
       fetch('/api/bot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'start', channel: targetChannel, nick: login, token })
+        body: JSON.stringify({ action: 'start', channel: targetChannel, nick: login, token, clientId })
       }).catch(() => {});
 
       connect().catch(console.error);
@@ -1093,7 +1095,12 @@ async function loginWithToken(rawToken) {
     localStorage.setItem('alive.user', JSON.stringify(userObj));
     currentChannel = login;
     store.setChannel(login);
-    store.update((s) => { s.config.channel = login; });
+    store.update((s) => {
+      s.config.channel = login;
+      s.config.twitchToken = cleanToken;
+      s.config.twitchClientId = cid;
+      if (userObj.id) s.config.twitchBroadcasterId = String(userObj.id);
+    });
 
     const authGate = $('#authGate');
     if (authGate) authGate.style.display = 'none';
@@ -1105,7 +1112,7 @@ async function loginWithToken(rawToken) {
     fetch('/api/bot', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'start', channel: login }),
+      body: JSON.stringify({ action: 'start', channel: login, nick: login, token: cleanToken, clientId: cid, broadcasterId: userObj.id || '' }),
     }).catch(() => {});
   } catch (err) {
     toast(`Erro ao autenticar: ${err.message}`, 'error');
