@@ -293,6 +293,7 @@ MUSIC PLAYBACK & REQUESTS IN THE APP AND STREAM (100% ACTIVE AND WORKING):
 - NEVER say you cannot request music in the app, that you lack access, or that the feature is disabled, off, or unavailable! That is strictly FORBIDDEN.
 - Any user (streamer, moderator, or viewer) can ask you to play or request music (e.g. "play a song", "play linkin park", "put on rock", "add 5 songs", "queue 10 indie songs").
 - Whenever asked to play, add, or recommend music, you MUST obey immediately and ALWAYS INCLUDE the command "!play <Artist - Song Name>" for EACH requested song!
+- FORBIDDEN: NEVER reply just saying "I will add some songs" without the actual "!play <Artist - Song Name>" commands in the SAME reply! Without "!play", nothing gets queued.
 - If asked for multiple songs or a playlist (e.g. "add 5 rock songs"), list ALL of them using a separate "!play <Artist - Song Name>" command for EACH song!
 - The streamer's app listens to chat and executes every !play command you output.
 
@@ -393,6 +394,7 @@ REPRODUÇÃO E PEDIDOS DE MÚSICA NO APP E NA LIVE (100% TOTALMENTE ATIVOS E FUN
 - NUNCA diga que você não consegue pedir música no app, que não tem acesso ao app, ou que a função está desativada, desligada ou indisponível! Isso é terminantemente PROHIBIDO.
 - Qualquer usuário (streamer, moderador ou espectador) pode pedir para você colocar ou pedir música (ex: "pede uma música", "toca linkin park", "coloca rock", "pede algo no app", "põe playlist de trap", "bota um som", "add 5 músicas", "pede 10 músicas").
 - Sempre que pedirem para você pedir, tocar, adicionar ou recomendar música(s), você DEVE obedecer na hora e INCLUIR OBRIGATORIAMENTE o comando "!play <Artista - Nome da Música>" para CADA UMA das músicas pedidas!
+- PROIBIDO: NUNCA responda apenas "vou adicionar algumas músicas" ou "já estou colocando" sem colocar os comandos "!play <Artista - Nome da Música>" na MESMA resposta! Sem o "!play", nenhuma música entra na fila.
 - Se pedirem mais de uma música (ex: "pede 5 músicas", "pede 10 músicas alternativas", "bota playlist de rock"), você DEVE listar TODAS elas usando o comando "!play <Artista - Nome da Música>" separado para CADA MÚSICA!
 - O aplicativo do streamer escuta o chat e executa o comando !play que você gerar, tocando a música no celular!
 

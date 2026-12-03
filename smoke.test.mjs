@@ -429,4 +429,20 @@ assert(store.state.now !== null && store.state.now.title.includes('Nirvana'), 'I
 assert(!disabledSent.some((t) => t.startsWith('!play')), 'IA não emitiu !play no chat enquanto fila está desativada');
 assert(!disabledSent.some((t) => /desativad/i.test(t)), 'IA não avisou que a fila está desativada');
 
+console.log('\n34) !ia adicione algumas músicas mesmo sem !play na resposta da IA');
+store.update((s) => {
+  s.now = null;
+  s.queue = [];
+});
+const fallbackAiRunner = createRunner({
+  store,
+  send: () => {},
+  resolveUrl: async () => ({ type: 'video', item: null, items: [] }),
+  searchQ: async (q) => [{ id: 'vid_' + q.replace(/\W+/g, ''), title: q, channel: 'Canal', duration: 200 }],
+  fetchAi: async () => ({ ok: true, text: 'Vou adicionar algumas músicas para vocês.' }),
+});
+await fallbackAiRunner(msg('!ia adicione algumas músicas', { userId: 'st1', displayName: 'Alisu_Melo', broadcaster: true }));
+await new Promise((r) => setTimeout(r, 250));
+assert(store.state.now !== null && store.state.queue.length >= 2, 'Adicionou múltiplas músicas na fila mesmo quando a IA esqueceu o !play');
+
 console.log('\n✅ Smoke test concluído.\n');

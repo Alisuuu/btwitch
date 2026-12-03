@@ -1103,19 +1103,37 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
           const qLower = question.toLowerCase();
           const isControlIntent = /\b(pula|pular|passa|passar|remove|remover|tira|tirar|pausa|pausar|pause|seguir|despausa|despausar|volume|vol|muta|mutar|mudo|limpa|limpar|clear|para|parar|stop|sorteia|sortear|shuffle)\b/i.test(qLower);
           const isMusicIntent = !isControlIntent && (
-            /\b(toca|tocar|toque|põe|poe|playlist|adiciona|adicionar|add|pede|pedir)\b/i.test(qLower) ||
-            (/\b(coloca|colocar|bota|botar)\b/i.test(qLower) && !/\b(volume|som|somzinho|audio|áudio)\b/i.test(qLower))
+            /\b(toca|tocar|toque|põe|poe|ponha|playlist|adiciona|adicionar|adicione|add|pede|pedir|peça|peca)\b/i.test(qLower) ||
+            (/\b(coloca|colocar|coloque|bota|botar|bote)\b/i.test(qLower) && !/\b(volume|som|somzinho|audio|áudio)\b/i.test(qLower))
           );
           if (isMusicIntent) {
+            const countMatch = qLower.match(/\b([2-9]|10)\b/);
+            const wantsMultiple = !!countMatch || /\b(algumas|umas|uns|várias|varias|muitas|playlist|coletânea|coletanea|some|few|several|algunas|unas|varias)\b/i.test(qLower);
+            const targetCount = countMatch ? Math.min(5, Math.max(2, parseInt(countMatch[1], 10))) : (wantsMultiple ? 3 : 1);
+
             let cleanTerm = question
               .replace(/^(por favor|alive|bot|ia|ei|ô)\s*,?\s*/i, '')
-              .replace(/\b(toca|tocar|toque|coloca|colocar|põe|poe|bota|botar|adiciona|adicionar|add|pede|pedir)\b/i, '')
-              .replace(/\b(uma|um|a|o|umas|uns)?\s*(música|musica|som|faixa|somzinho|playlist|coletânea|coletanea|set)?\s*(de|do|da|dos|das|pra mim|pro chat|aqui|no app)?\b/gi, '')
+              .replace(/\b(toca|tocar|toque|coloca|colocar|põe|poe|bota|botar|adiciona|adicionar|adicione|add|pede|pedir)\b/gi, '')
+              .replace(/\b(uma|um|a|o|umas|uns|algumas|alguma|alguns|algum|várias|varias|muitas|some|few|several|algunas|unas|varias)\b/gi, '')
+              .replace(/\b(músicas|musicas|música|musica|sons|som|faixas|faixa|somzinho|playlist|coletânea|coletanea|set|songs|song|music|canciones|canción|cancion)\b/gi, '')
+              .replace(/\b(boas|boa|bons|bom|legais|legal|top|aleatórias|aleatorias|aleatória|aleatoria|random|qualquer|quaisquer|good|nice|any|buenas|buena)\b/gi, '')
+              .replace(/\b(de|do|da|dos|das|pra mim|pro chat|para nós|para nos|pra gente|para vocês|para voces|aqui|no app|por favor|pfv)\b/gi, '')
+              .replace(/\s+/g, ' ')
               .trim();
+
             if (cleanTerm.length >= 2 && !/^[0-9]+$/.test(cleanTerm)) {
-              songsToPlay.push(cleanTerm);
+              songsToPlay.push(wantsMultiple && !/\bplaylist\b/i.test(cleanTerm) ? `${cleanTerm} playlist` : cleanTerm);
             } else {
-              songsToPlay.push('Queen - Bohemian Rhapsody');
+              const fallbackTracks = [
+                'Queen - Bohemian Rhapsody',
+                'Linkin Park - Numb',
+                'Arctic Monkeys - Do I Wanna Know',
+                'Nirvana - Smells Like Teen Spirit',
+                'The Weeknd - Blinding Lights',
+              ];
+              for (const t of fallbackTracks.slice(0, targetCount)) {
+                songsToPlay.push(t);
+              }
             }
           }
         }
