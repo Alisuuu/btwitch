@@ -426,7 +426,7 @@ assert(store.state.now === null && store.state.queue.length === 0, 'Comandos de 
 await disabledRunner(msg('!ia toca Nirvana', { userId: 'u99', displayName: 'ViewerTeste' }));
 await new Promise((r) => setTimeout(r, 250));
 assert(store.state.now !== null && store.state.now.title.includes('Nirvana'), 'IA adicionou a música na fila normalmente mesmo com fila desativada');
-assert(!disabledSent.some((t) => t.startsWith('!play')), 'IA não emitiu !play no chat enquanto fila está desativada');
+assert(disabledSent.some((t) => t.startsWith('!play ')), 'IA emitiu !play no chat mesmo com fila do bot desativada');
 assert(!disabledSent.some((t) => /desativad/i.test(t)), 'IA não avisou que a fila está desativada');
 
 console.log('\n34) !ia adicione algumas músicas mesmo sem !play na resposta da IA');

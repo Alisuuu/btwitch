@@ -1154,20 +1154,17 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
           }
         }
 
-        const queueActive = store.state.config?.musicQueueEnabled !== false;
-        // Emite os comandos !play para o chat da live para o aplicativo Android tocar no celular (apenas se a fila no chat estiver ativa).
-        // O primeiro vai de imediato; os seguintes são espaçados em 3500ms para respeitar o cooldown do bot no app Android.
-        if (queueActive) {
-          songsToPlay.forEach((song, i) => {
-            if (i === 0) {
+        // Emite os comandos !play no chat da live para o bot/app externo (ex: Android) tocar as músicas, mesmo se a fila interna estiver desativada.
+        // O primeiro vai de imediato; os seguintes são espaçados em 3500ms para respeitar o cooldown no chat.
+        songsToPlay.forEach((song, i) => {
+          if (i === 0) {
+            send(`!play ${song}`);
+          } else {
+            setTimeout(() => {
               send(`!play ${song}`);
-            } else {
-              setTimeout(() => {
-                send(`!play ${song}`);
-              }, i * 3500);
-            }
-          });
-        }
+            }, i * 3500);
+          }
+        });
 
         // Apenas streamer ou mod têm autoridade para fazer a IA alterar a reprodução
         if (canControl) {
