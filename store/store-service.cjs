@@ -35,6 +35,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
+const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
 const ROOT = __dirname;
@@ -81,9 +82,31 @@ function saveConfig() {
 
 /* ---------------- índice local + backup exclusivo no Telegram ---------------- */
 const TG_INDEX_FILENAME = 'alive-store-index.json';
-let db = readJson(INDEX_PATH, { files: [] });
+let db = readJson(INDEX_PATH, { files: [], backups: {} });
+if (!db || typeof db !== 'object') db = { files: [], backups: {} };
+if (!Array.isArray(db.files)) db.files = [];
+if (!db.backups || typeof db.backups !== 'object') db.backups = {};
 let tgSaveTimer = null;
 let lastPinnedIndexMsgId = null;
+
+const BACKUP_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
+const MAX_CONCURRENT_BACKUP_OPS = 4;
+let activeBackupOps = 0;
+
+function generateUniqueBackupCode() {
+  if (!db.backups || typeof db.backups !== 'object') db.backups = {};
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const bytes = crypto.randomBytes(8);
+    let p1 = '';
+    let p2 = '';
+    for (let i = 0; i < 4; i++) p1 += BACKUP_ALPHABET[bytes[i] % BACKUP_ALPHABET.length];
+    for (let i = 4; i < 8; i++) p2 += BACKUP_ALPHABET[bytes[i] % BACKUP_ALPHABET.length];
+    const code = `ALIVE-${p1}-${p2}`;
+    if (!db.backups[code]) return code;
+  }
+  throw new Error('Could not generate unique backup code');
+}
 
 async function tgLoadIndex() {
   if (!storeEnabled || !chatId) return null;
@@ -828,6 +851,8 @@ const STORE_API_EXACT = new Set([
   '/api/upload',
   '/api/reindex',
   '/api/themes',
+  '/api/backup/upload',
+  '/api/backup/download',
 ]);
 
 function isStoreApiPath(p) {
@@ -940,6 +965,92 @@ async function handleStoreApi(req, res, u, p) {
       const text = u.searchParams.get('text') || 'teste';
       const msg = await tg('sendMessage', { chat_id: chatId, text });
       return json(res, 200, { ok: true, messageId: msg.message_id });
+    }
+
+    if (p === '/api/backup/upload' && req.method === 'POST') {
+      if (!storeEnabled || !chatId) {
+        return json(res, 503, { error: 'Telegram storage unavailable' });
+      }
+      if (activeBackupOps >= MAX_CONCURRENT_BACKUP_OPS) {
+        return json(res, 429, { error: 'Server busy, try again shortly' });
+      }
+      activeBackupOps++;
+      try {
+        const body = await readBody(req, MAX_BACKUP_BYTES);
+        if (!body || !body.length) return json(res, 400, { error: 'Empty backup file' });
+        if (body.length < 4 || body[0] !== 0x50 || body[1] !== 0x4B) {
+          return json(res, 400, { error: 'Invalid backup archive (expected ZIP)' });
+        }
+        const code = generateUniqueBackupCode();
+        const kb = Math.max(1, Math.round(body.length / 1024));
+        const msg = await sendToStorage(
+          body,
+          `alive_backup_${code}.zip`,
+          null,
+          `☁️ Cloud Backup ${code} (${kb} KB)`
+        );
+        const fileId = msg && msg.document && msg.document.file_id;
+        if (!fileId) {
+          return json(res, 502, { error: 'Failed to store backup on Telegram' });
+        }
+        const entry = {
+          code,
+          fileId,
+          messageId: msg.message_id || null,
+          size: body.length,
+          createdAt: Date.now()
+        };
+        db.backups[code] = entry;
+        saveDb();
+        return json(res, 200, {
+          ok: true,
+          code: entry.code,
+          size: entry.size,
+          createdAt: entry.createdAt
+        });
+      } finally {
+        activeBackupOps = Math.max(0, activeBackupOps - 1);
+      }
+    }
+
+    if (p === '/api/backup/download' && req.method === 'GET') {
+      if (!storeEnabled || !chatId) {
+        return json(res, 503, { error: 'Telegram storage unavailable' });
+      }
+      const code = String(u.searchParams.get('code') || '').trim().toUpperCase();
+      if (!code || code.length > 32 || !/^[A-Z0-9-]+$/.test(code)) {
+        return json(res, 400, { error: 'Invalid backup code' });
+      }
+      if (!db.backups || typeof db.backups !== 'object') db.backups = {};
+      let entry = db.backups[code];
+      if (!entry && Object.keys(db.backups).length === 0) {
+        await syncFromTelegram().catch(() => {});
+        entry = db.backups[code];
+      }
+      if (!entry || !entry.fileId) {
+        return json(res, 404, { error: 'Backup not found for this code' });
+      }
+      if (activeBackupOps >= MAX_CONCURRENT_BACKUP_OPS) {
+        return json(res, 429, { error: 'Server busy, try again shortly' });
+      }
+      activeBackupOps++;
+      try {
+        const file = await tg('getFile', { file_id: entry.fileId });
+        const tgRes = await fetch('https://api.telegram.org/file/bot' + TOKEN + '/' + file.file_path);
+        if (!tgRes.ok) {
+          return json(res, 502, { error: 'Failed to download backup from Telegram' });
+        }
+        const buf = Buffer.from(await tgRes.arrayBuffer());
+        res.writeHead(200, {
+          'Content-Type': 'application/zip',
+          'Content-Length': buf.length,
+          'Content-Disposition': `attachment; filename="alive_backup_${code}.zip"`,
+          'Cache-Control': 'no-store'
+        });
+        return res.end(buf);
+      } finally {
+        activeBackupOps = Math.max(0, activeBackupOps - 1);
+      }
     }
 
     if (p === '/api/upload' && req.method === 'POST') {
@@ -1241,22 +1352,34 @@ function getStoreStatus() {
 
 async function syncFromTelegram() {
   const remoteDb = await tgLoadIndex();
-  if (remoteDb && Array.isArray(remoteDb.files) && remoteDb.files.length) {
+  if (remoteDb && (Array.isArray(remoteDb.files) || (remoteDb.backups && typeof remoteDb.backups === 'object'))) {
     const byId = new Map(db.files.map(f => [f.id, f]));
     let merged = 0;
-    for (const rf of remoteDb.files) {
-      if (!rf || !rf.id) continue;
-      if (!byId.has(rf.id)) {
-        db.files.push(rf);
-        byId.set(rf.id, rf);
-        merged++;
+    if (Array.isArray(remoteDb.files)) {
+      for (const rf of remoteDb.files) {
+        if (!rf || !rf.id) continue;
+        if (!byId.has(rf.id)) {
+          db.files.push(rf);
+          byId.set(rf.id, rf);
+          merged++;
+        }
       }
     }
-    if (merged > 0) {
-      writeJson(INDEX_PATH, db);
-      console.log('✔ [store] restaurados ' + merged + ' tema(s) do índice no Telegram');
+    if (!db.backups || typeof db.backups !== 'object') db.backups = {};
+    let mergedBackups = 0;
+    if (remoteDb.backups && typeof remoteDb.backups === 'object') {
+      for (const [code, b] of Object.entries(remoteDb.backups)) {
+        if (b && b.fileId && !db.backups[code]) {
+          db.backups[code] = b;
+          mergedBackups++;
+        }
+      }
     }
-    return { ok: true, total: db.files.length, merged };
+    if (merged > 0 || mergedBackups > 0) {
+      writeJson(INDEX_PATH, db);
+      console.log('✔ [store] restaurados ' + merged + ' tema(s) e ' + mergedBackups + ' backup(s) do índice no Telegram');
+    }
+    return { ok: true, total: db.files.length, backups: Object.keys(db.backups).length, merged };
   }
   return { ok: false, total: db.files.length, merged: 0 };
 }
