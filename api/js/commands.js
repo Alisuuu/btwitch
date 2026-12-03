@@ -1077,7 +1077,7 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
         if (clean.includes('!play')) {
           const rawBlocks = clean.split(/!play\s+/i).slice(1);
           for (const block of rawBlocks) {
-            const songOnly = block.split(/(?:^|\s)!(?:skip|pular|passar|pausar|pause|seguir|resume|despausar|remover?|vol(?:ume)?|limpar|clear|parar|stop|sortear|shuffle|tts)\b/i)[0].trim();
+            const songOnly = block.split(/(?:^|\s)!(?:skip|pular|passar|pausar|pause|seguir|resume|despausar|remover?|vol(?:ume)?|limpar|clear|parar|stop|sortear|shuffle|tts|addcom|delcom|categoria|cat|game|jogo|category|setgame|setcategory)\b/i)[0].trim();
             if (!songOnly) continue;
             // Se houver múltiplas músicas separadas por vírgula, ponto e vírgula ou quebra de linha
             const subs = songOnly.split(/[\n\r;]+|(?<=[a-zA-Z0-9\)])\s*,\s*(?=[a-zA-Z0-9])/);
@@ -1095,7 +1095,7 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
           const parts = clean.split(/(?:^|[\n\r]+|\s+)[0-9]{1,2}[.)\-]+\s+/).slice(1);
           if (parts.length > 0) {
             for (const p of parts) {
-              let song = p.split(/(?:^|\s)!(?:skip|pular|passar|pausar|pause|seguir|resume|despausar|remover?|vol(?:ume)?|limpar|clear|parar|stop|sortear|shuffle|tts)\b/i)[0];
+              let song = p.split(/(?:^|\s)!(?:skip|pular|passar|pausar|pause|seguir|resume|despausar|remover?|vol(?:ume)?|limpar|clear|parar|stop|sortear|shuffle|tts|addcom|delcom|categoria|cat|game|jogo|category|setgame|setcategory)\b/i)[0];
               song = song.split(/[\n\r]+/)[0];
               song = song.replace(/^[\s\-,;0-9.)(]+|["'\s\-,;]+$/g, '').replace(/\s+\d+\.?$/, '').trim();
               if (song.length >= 2 && !songsToPlay.includes(song) && !/^(aqui|essas|com certeza|fechado|pronto)/i.test(song)) {
@@ -1114,14 +1114,14 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
             (/\b(coloca|colocar|coloque|bota|botar|bote)\b/i.test(qLower) && !/\b(volume|som|somzinho|audio|áudio)\b/i.test(qLower))
           );
           if (isMusicIntent) {
-            const countMatch = qLower.match(/\b([2-9]|10)\b/);
-            const wantsMultiple = !!countMatch || /\b(algumas|umas|uns|várias|varias|muitas|playlist|coletânea|coletanea|some|few|several|algunas|unas|varias)\b/i.test(qLower);
-            const targetCount = countMatch ? Math.min(5, Math.max(2, parseInt(countMatch[1], 10))) : (wantsMultiple ? 3 : 1);
+            const countMatch = qLower.match(/\b([2-9]|[1-9][0-9]+)\b/);
+            const wantsMultiple = !!countMatch || /\b(algumas|umas|uns|várias|varias|muitas|playlist|coletânea|coletanea|some|few|several|many|algunas|unas|varias|muchas)\b/i.test(qLower);
+            const targetCount = countMatch ? Math.min(20, Math.max(2, parseInt(countMatch[1], 10))) : (wantsMultiple ? 5 : 1);
 
             let cleanTerm = question
               .replace(/^(por favor|alive|bot|ia|ei|ô)\s*,?\s*/i, '')
               .replace(/\b(toca|tocar|toque|coloca|colocar|põe|poe|bota|botar|adiciona|adicionar|adicione|add|pede|pedir)\b/gi, '')
-              .replace(/\b(uma|um|a|o|umas|uns|algumas|alguma|alguns|algum|várias|varias|muitas|some|few|several|algunas|unas|varias)\b/gi, '')
+              .replace(/\b(uma|um|a|o|umas|uns|algumas|alguma|alguns|algum|várias|varias|muitas|some|few|several|many|algunas|unas|varias|muchas)\b/gi, '')
               .replace(/\b(músicas|musicas|música|musica|sons|som|faixas|faixa|somzinho|playlist|coletânea|coletanea|set|songs|song|music|canciones|canción|cancion)\b/gi, '')
               .replace(/\b(boas|boa|bons|bom|legais|legal|top|aleatórias|aleatorias|aleatória|aleatoria|random|qualquer|quaisquer|good|nice|any|buenas|buena)\b/gi, '')
               .replace(/\b(de|do|da|dos|das|pra mim|pro chat|para nós|para nos|pra gente|para vocês|para voces|aqui|no app|por favor|pfv)\b/gi, '')
@@ -1137,12 +1137,32 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
                 'Arctic Monkeys - Do I Wanna Know',
                 'Nirvana - Smells Like Teen Spirit',
                 'The Weeknd - Blinding Lights',
+                'Red Hot Chili Peppers - Californication',
+                'Coldplay - Viva La Vida',
+                'Imagine Dragons - Believer',
+                'Foo Fighters - Everlong',
+                'Green Day - Boulevard of Broken Dreams',
+                'Metallica - Enter Sandman',
+                'Radiohead - Creep',
+                'The Killers - Mr. Brightside',
+                'Oasis - Wonderwall',
+                'Gorillaz - Feel Good Inc.',
+                'Daft Punk - Get Lucky',
+                'Tame Impala - The Less I Know The Better',
+                'Paramore - Misery Business',
+                'System Of A Down - Chop Suey!',
+                'Muse - Uprising',
               ];
               for (const t of fallbackTracks.slice(0, targetCount)) {
                 songsToPlay.push(t);
               }
             }
           }
+        }
+
+        // Limite máximo de 20 músicas por pedido da IA
+        if (songsToPlay.length > 20) {
+          songsToPlay.length = 20;
         }
 
         // Atualiza a fila do servidor silenciosamente (para OBS/web/testes)
@@ -1160,9 +1180,10 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
           if (i === 0) {
             send(`!play ${song}`);
           } else {
-            setTimeout(() => {
+            const t = setTimeout(() => {
               send(`!play ${song}`);
             }, i * 3500);
+            t?.unref?.();
           }
         });
 
@@ -1242,42 +1263,71 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
             await cmdShuffle([], aiMsgContext);
             send('!sortear');
           }
+
+          // 10. !addcom <nome> <resposta>
+          const addcomMatch = clean.match(/(?:^|\s)!addcom\s+([a-z0-9_!]{2,25})\s+([\s\S]+?)(?=\s+!(?:play|skip|pular|passar|pausar|pause|seguir|resume|despausar|remover?|vol(?:ume)?|limpar|clear|parar|stop|sortear|shuffle|tts|delcom|addcom|categoria|cat|game|jogo|category|setgame|setcategory)\b|$)/i);
+          if (addcomMatch && addcomMatch[1] && addcomMatch[2]) {
+            const cName = addcomMatch[1].trim();
+            const cReply = addcomMatch[2].trim();
+            if (cName && cReply) {
+              await cmdAddcom([cName, ...cReply.split(/\s+/)], aiMsgContext);
+            }
+          }
+
+          // 11. !delcom <nome>
+          const delcomMatch = clean.match(/(?:^|\s)!delcom\s+([a-z0-9_!]{1,25})/i);
+          if (delcomMatch && delcomMatch[1]) {
+            await cmdDelcom([delcomMatch[1].trim()], aiMsgContext);
+          }
+
+          // 12. !categoria / !cat / !game / !jogo
+          const catMatch = clean.match(/(?:^|\s)!(?:categoria|cat|game|jogo|category|setgame|setcategory)\s+([^\n\r!]+)/i);
+          if (catMatch && catMatch[1]) {
+            await cmdCategory(catMatch[1].trim().split(/\s+/), aiMsgContext);
+          }
         }
       } catch (e) {
         console.warn('[alive ia actions error]', e);
       }
     }, 120);
 
-    // Extrai nomes das músicas dos comandos !play antes de limpá-los para não deixar respostas vazias tipo "Aqui está!"
+    // Extrai nomes das músicas das comandos !play antes de limpá-los para não deixar respostas vazias tipo "Aqui está!"
     const playedTitles = [];
     if (/!play\s+/i.test(clean)) {
       for (const blk of clean.split(/!play\s+/i).slice(1)) {
-        const s = blk.split(/(?:^|\s)!(?:skip|pular|passar|pausar|pause|seguir|resume|despausar|remover?|vol(?:ume)?|limpar|clear|parar|stop|sortear|shuffle|tts)\b/i)[0].trim();
+        const s = blk.split(/(?:^|\s)!(?:skip|pular|passar|pausar|pause|seguir|resume|despausar|remover?|vol(?:ume)?|limpar|clear|parar|stop|sortear|shuffle|tts|addcom|delcom|categoria|cat|game|jogo|category|setgame|setcategory)\b/i)[0].trim();
         if (s) playedTitles.push(s);
       }
+      if (playedTitles.length > 20) playedTitles.length = 20;
     }
 
-    // Limpa comandos !play brutos da resposta conversacional para não poluir
-    let textReply = clean.replace(/!play\s+[^\n\r!]+/gi, '').replace(/\s+/g, ' ').trim();
+    // Limpa comandos !play e comandos administrativos brutos da resposta conversacional para não poluir
+    let textReply = clean
+      .replace(/!play\s+[^\n\r!]+/gi, '')
+      .replace(/!(?:addcom\s+[a-z0-9_!]+\s+[^\n\r!]+|delcom\s+[a-z0-9_!]+|(?:categoria|cat|game|jogo|category|setgame|setcategory)\s+[^\n\r!]+)/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
     const wantsTts = /(?:^|\s)!tts\b/i.test(textReply);
     const maxLen = wantsTts ? 350 : 170;
 
     if (!textReply) {
       if (playedTitles.length > 0) {
-        const listStr = playedTitles.slice(0, 3).join(', ');
+        const extra = playedTitles.length > 3 ? ` (+${playedTitles.length - 3})` : '';
+        const listStr = playedTitles.slice(0, 3).join(', ') + extra;
         textReply = isStreamer
           ? L(`Pedido no app, meu mestre: ${listStr}`, `Queued in the app, my master: ${listStr}`, `Pedido en la app, mi maestro: ${listStr}`)
           : L(`Adicionando na fila: ${listStr}`, `Adding to queue: ${listStr}`, `Añadiendo a la cola: ${listStr}`);
       } else {
         textReply = isStreamer
-          ? L('Músicas pedidas para o app, meu mestre!', 'Songs queued in the app, my master!', '¡Canciones pedidas en la app, mi maestro!')
-          : L('Músicas adicionadas na fila!', 'Songs added to the queue!', '¡Canciones añadidas a la cola!');
+          ? L('Feito, meu mestre!', 'Done, my master!', '¡Hecho, mi maestro!')
+          : L('Comando executado!', 'Command executed!', '¡Comando ejecutado!');
       }
     } else if (playedTitles.length > 0 && !wantsTts) {
       const lowerReply = textReply.toLowerCase();
       const missing = playedTitles.filter((t) => !lowerReply.includes(t.toLowerCase()));
       if (missing.length > 0) {
-        textReply = `${textReply} (${missing.slice(0, 3).join(', ')})`;
+        const extra = missing.length > 3 ? ` (+${missing.length - 3})` : '';
+        textReply = `${textReply} (${missing.slice(0, 3).join(', ')}${extra})`;
       }
     }
     if (textReply.length > maxLen) {

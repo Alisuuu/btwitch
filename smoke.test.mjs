@@ -494,5 +494,45 @@ await followUpRunner(msg('!ia cade a musica pra relaxar?', { userId: 'u_relax', 
 assert(followUpSent[0] && followUpSent[0].includes('Lofi Girl - Relaxing Beats'), 'Incluiu o nome da música na resposta mesmo removendo !play');
 await followUpRunner(msg('!ia cade?', { userId: 'u_relax2', displayName: 'baianats2' }));
 assert(capturedPrompts[1] && /Nenhuma música tocando|Tocando agora/i.test(capturedPrompts[1]), 'Injetou status real da fila no follow-up "cadê?"');
+await new Promise((r) => setTimeout(r, 200));
+
+console.log('\n37) !ia suporta até 20 músicas e comandos do bot (!addcom, !delcom, !categoria)');
+store.update((s) => {
+  s.now = null;
+  s.queue = [];
+  s.config.custom = {};
+});
+const multiSent = [];
+let multiAiReply = 'Aqui estão 20 músicas!';
+const multiRunner = createRunner({
+  store,
+  send: (t) => multiSent.push(t),
+  resolveUrl: async () => ({ type: 'video', item: null, items: [] }),
+  searchQ: async (q) => [{ id: 'vid_' + q.replace(/\W+/g, '').slice(0, 12), title: q, channel: 'Canal', duration: 180 }],
+  fetchAi: async () => ({ ok: true, text: multiAiReply }),
+  setCategory: async (game) => ({ ok: true, category: { id: 'cat_1', name: game }, broadcasterId: 'b1' }),
+});
+multiAiReply = 'Vou adicionar várias músicas para você!';
+await multiRunner(msg('!ia adiciona 25 músicas', { userId: 'st1', displayName: 'Alisu_Melo', broadcaster: true }));
+await new Promise((r) => setTimeout(r, 450));
+assert(store.state.now !== null && store.state.queue.length === 19, `Adicionou exatamente 20 músicas (1 atual + 19 na fila, respeitando o limite de 20) [qlen=${store.state.queue.length}]`);
+
+multiSent.length = 0;
+multiAiReply = 'Criado, meu mestre! !addcom salve Salve {user}, bem-vindo!';
+await multiRunner(msg('!ia cria comando !salve', { userId: 'st1', displayName: 'Alisu_Melo', broadcaster: true }));
+await new Promise((r) => setTimeout(r, 200));
+assert(store.state.config.custom.salve && store.state.config.custom.salve.text === 'Salve {user}, bem-vindo!', 'IA criou comando personalizado com !addcom');
+
+multiSent.length = 0;
+multiAiReply = 'Apagado! !delcom salve';
+await multiRunner(msg('!ia apaga comando !salve', { userId: 'st1', displayName: 'Alisu_Melo', broadcaster: true }));
+await new Promise((r) => setTimeout(r, 200));
+assert(!store.state.config.custom.salve, 'IA apagou comando personalizado com !delcom');
+
+multiSent.length = 0;
+multiAiReply = 'Tentando criar! !addcom hack Hacked!';
+await multiRunner(msg('!ia cria comando !hack', { userId: 'viewer_x', displayName: 'ViewerX', broadcaster: false, mod: false }));
+await new Promise((r) => setTimeout(r, 200));
+assert(!store.state.config.custom.hack, 'Espectador comum não pode criar comando via IA');
 
 console.log('\n✅ Smoke test concluído.\n');
