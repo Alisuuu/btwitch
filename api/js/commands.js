@@ -985,7 +985,9 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
 
     // Contexto dinâmico: só injeta fila/música atual se a mensagem tiver relação com música/reprodução, para a IA conversar naturalmente no resto do tempo
     const chName = store.state?.config?.channel || msg.channel || 'streamer';
-    const isMusicTalk = /\b(música|musica|músicas|musicas|som|somzinho|faixa|fila|tocando|tocar|toca|toque|pula|pular|passa|passar|pause|pausa|pausar|seguir|despausa|despausar|volume|vol|abaixa|aumenta|limpa|limpar|clear|para|parar|stop|sorteia|sortear|shuffle|remove|remover|tira|tirar|playlist|play|song|music|queue|skip|track|canción|cancion|cola)\b/i.test(question);
+    const recentHadMusic = aiHistory.slice(-4).some((h) => /(!play|m[úu]sica|tocando|fila|playlist|music|song|queue|canci[óo]n)/i.test(h.content));
+    const isMusicFollowUp = recentHadMusic && /\b(cad[eê]|aonde|onde|qual|t[áa]\s+onde|where|which)\b/i.test(question);
+    const isMusicTalk = isMusicFollowUp || /\b(música|musica|músicas|musicas|som|somzinho|faixa|fila|tocando|tocar|toca|toque|pula|pular|passa|passar|pause|pausa|pausar|seguir|despausa|despausar|volume|vol|abaixa|aumenta|limpa|limpar|clear|para|parar|stop|sorteia|sortear|shuffle|remove|remover|tira|tirar|playlist|play|song|music|queue|skip|track|canción|cancion|cola)\b/i.test(question);
 
     let chatStatus = `[Live: #${chName}]`;
     if (isMusicTalk) {
@@ -1249,16 +1251,39 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
       }
     }, 120);
 
+    // Extrai nomes das músicas dos comandos !play antes de limpá-los para não deixar respostas vazias tipo "Aqui está!"
+    const playedTitles = [];
+    if (/!play\s+/i.test(clean)) {
+      for (const blk of clean.split(/!play\s+/i).slice(1)) {
+        const s = blk.split(/(?:^|\s)!(?:skip|pular|passar|pausar|pause|seguir|resume|despausar|remover?|vol(?:ume)?|limpar|clear|parar|stop|sortear|shuffle|tts)\b/i)[0].trim();
+        if (s) playedTitles.push(s);
+      }
+    }
+
     // Limpa comandos !play brutos da resposta conversacional para não poluir
     let textReply = clean.replace(/!play\s+[^\n\r!]+/gi, '').replace(/\s+/g, ' ').trim();
     const wantsTts = /(?:^|\s)!tts\b/i.test(textReply);
     const maxLen = wantsTts ? 350 : 170;
 
     if (!textReply) {
-      textReply = isStreamer
-        ? L('Músicas pedidas para o app, meu mestre!', 'Songs queued in the app, my master!', '¡Canciones pedidas en la app, mi maestro!')
-        : L('Músicas adicionadas na fila!', 'Songs added to the queue!', '¡Canciones añadidas a la cola!');
-    } else if (textReply.length > maxLen) {
+      if (playedTitles.length > 0) {
+        const listStr = playedTitles.slice(0, 3).join(', ');
+        textReply = isStreamer
+          ? L(`Pedido no app, meu mestre: ${listStr}`, `Queued in the app, my master: ${listStr}`, `Pedido en la app, mi maestro: ${listStr}`)
+          : L(`Adicionando na fila: ${listStr}`, `Adding to queue: ${listStr}`, `Añadiendo a la cola: ${listStr}`);
+      } else {
+        textReply = isStreamer
+          ? L('Músicas pedidas para o app, meu mestre!', 'Songs queued in the app, my master!', '¡Canciones pedidas en la app, mi maestro!')
+          : L('Músicas adicionadas na fila!', 'Songs added to the queue!', '¡Canciones añadidas a la cola!');
+      }
+    } else if (playedTitles.length > 0 && !wantsTts) {
+      const lowerReply = textReply.toLowerCase();
+      const missing = playedTitles.filter((t) => !lowerReply.includes(t.toLowerCase()));
+      if (missing.length > 0) {
+        textReply = `${textReply} (${missing.slice(0, 3).join(', ')})`;
+      }
+    }
+    if (textReply.length > maxLen) {
       const cut = maxLen - 5;
       const lastPunct = Math.max(textReply.lastIndexOf('.', cut), textReply.lastIndexOf('!', cut), textReply.lastIndexOf('?', cut));
       if (lastPunct > 50) {

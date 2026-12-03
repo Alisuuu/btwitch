@@ -469,4 +469,30 @@ aiReplyText = `!tts ${longLyrics}`;
 await ttsRunner(msg('!ia cante em voz alta', { userId: 'v2', displayName: 'Alisu_Melo', broadcaster: true }));
 assert(ttsSent[0] === `!tts ${longLyrics}`, 'TTS preservou fala longa (>170 chars) sem cortar no meio');
 
+console.log('\n36) !ia mantém nome da música na resposta e injeta status da fila em follow-ups como "cadê?"');
+const followUpSent = [];
+const capturedPrompts = [];
+const followUpRunner = createRunner({
+  store,
+  send: (t) => followUpSent.push(t),
+  resolveUrl: async () => ({ type: 'video', item: null, items: [] }),
+  searchQ: async (q) => [{ id: 'vid_lofi', title: q, channel: 'Canal', duration: 200 }],
+  fetchAi: async (prompt) => {
+    capturedPrompts.push(prompt);
+    if (prompt.includes('relaxar')) {
+      return { ok: true, text: 'Aqui está, meu bem! !play Lofi Girl - Relaxing Beats' };
+    }
+    return { ok: true, text: 'Nenhuma música tocando agora.' };
+  },
+});
+store.update((s) => {
+  s.now = null;
+  s.queue = [];
+  s.config.musicQueueEnabled = false;
+});
+await followUpRunner(msg('!ia cade a musica pra relaxar?', { userId: 'u_relax', displayName: 'baianats' }));
+assert(followUpSent[0] && followUpSent[0].includes('Lofi Girl - Relaxing Beats'), 'Incluiu o nome da música na resposta mesmo removendo !play');
+await followUpRunner(msg('!ia cade?', { userId: 'u_relax2', displayName: 'baianats2' }));
+assert(capturedPrompts[1] && /Nenhuma música tocando|Tocando agora/i.test(capturedPrompts[1]), 'Injetou status real da fila no follow-up "cadê?"');
+
 console.log('\n✅ Smoke test concluído.\n');
