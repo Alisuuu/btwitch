@@ -983,28 +983,33 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
 
     if (!isStreamer && !cooldownOk(msg, 'ia', 4)) return;
 
-    // Contexto dinâmico completo da live e da reprodução atual para a IA ter total consciência do ambiente
+    // Contexto dinâmico: só injeta fila/música atual se a mensagem tiver relação com música/reprodução, para a IA conversar naturalmente no resto do tempo
     const chName = store.state?.config?.channel || msg.channel || 'streamer';
-    const now = store.state?.now;
-    const nowPlaying = now
-      ? L(
-          `Tocando agora: "${now.title}" (pedido por @${now.requestedBy || 'streamer'}, volume: ${store.state?.volume || 70}%, status: ${now.paused ? 'pausado' : 'tocando'})`,
-          `Now playing: "${now.title}" (requested by @${now.requestedBy || 'streamer'}, volume: ${store.state?.volume || 70}%, status: ${now.paused ? 'paused' : 'playing'})`,
-          `Reproduciendo ahora: "${now.title}" (pedido por @${now.requestedBy || 'streamer'}, volumen: ${store.state?.volume || 70}%, estado: ${now.paused ? 'en pausa' : 'sonando'})`
-        )
-      : L('Nenhuma música tocando no momento', 'No song playing right now', 'Ninguna canción reproduciéndose ahora');
+    const isMusicTalk = /\b(música|musica|músicas|musicas|som|somzinho|faixa|fila|tocando|tocar|toca|toque|pula|pular|passa|passar|pause|pausa|pausar|seguir|despausa|despausar|volume|vol|abaixa|aumenta|limpa|limpar|clear|para|parar|stop|sorteia|sortear|shuffle|remove|remover|tira|tirar|playlist|play|song|music|queue|skip|track|canción|cancion|cola)\b/i.test(question);
 
-    const qItems = (store.state?.queue || []).slice(0, 6);
-    const queueList = qItems.map((x, i) => `${i + 1}. "${x.title}" (@${x.requestedBy})`).join('; ');
-    const queueInfo = queueList
-      ? L(
-          `Próximas da fila (${store.state.queue.length}): [${queueList}]`,
-          `Up next (${store.state.queue.length}): [${queueList}]`,
-          `Siguientes en cola (${store.state.queue.length}): [${queueList}]`
-        )
-      : L('Fila de espera vazia', 'Queue is empty', 'Cola de espera vacía');
+    let chatStatus = `[Live: #${chName}]`;
+    if (isMusicTalk) {
+      const now = store.state?.now;
+      const nowPlaying = now
+        ? L(
+            `Tocando agora: "${now.title}" (pedido por @${now.requestedBy || 'streamer'}, volume: ${store.state?.volume || 70}%, status: ${now.paused ? 'pausado' : 'tocando'})`,
+            `Now playing: "${now.title}" (requested by @${now.requestedBy || 'streamer'}, volume: ${store.state?.volume || 70}%, status: ${now.paused ? 'paused' : 'playing'})`,
+            `Reproduciendo ahora: "${now.title}" (pedido por @${now.requestedBy || 'streamer'}, volumen: ${store.state?.volume || 70}%, estado: ${now.paused ? 'en pausa' : 'sonando'})`
+          )
+        : L('Nenhuma música tocando no momento', 'No song playing right now', 'Ninguna canción reproduciéndose ahora');
 
-    const chatStatus = `[Live: #${chName} | ${nowPlaying} | ${queueInfo}]`;
+      const qItems = (store.state?.queue || []).slice(0, 6);
+      const queueList = qItems.map((x, i) => `${i + 1}. "${x.title}" (@${x.requestedBy})`).join('; ');
+      const queueInfo = queueList
+        ? L(
+            `Próximas da fila (${store.state.queue.length}): [${queueList}]`,
+            `Up next (${store.state.queue.length}): [${queueList}]`,
+            `Siguientes en cola (${store.state.queue.length}): [${queueList}]`
+          )
+        : L('Fila de espera vazia', 'Queue is empty', 'Cola de espera vacía');
+
+      chatStatus = `[Live: #${chName} | ${nowPlaying} | ${queueInfo}]`;
+    }
 
     const roleTag = isStreamer
       ? L('[STREAMER / SEU MESTRE]', '[STREAMER / YOUR MASTER]', '[STREAMER / TU AMO]')

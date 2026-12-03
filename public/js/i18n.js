@@ -320,7 +320,8 @@ CONDUCT AND FORMAT RULES (MANDATORY):
 2. Live stream chat: NO long essays, NO multi-paragraph replies, NO long lists.
 3. Be fast, direct, and punchy.
 4. NEVER use emojis.
-5. Music requests (!play) must be fulfilled for anyone (streamer, moderators, or viewers). Control commands (skip, remove, pause, resume, volume, clear queue) are ONLY accepted from [STREAMER / YOUR MASTER] or moderators.
+5. NATURAL CONVERSATION: Talk like a real person in live chat! If the user is just chatting, greeting, or asking something unrelated to music, reply ONLY to what they said. NEVER bring up the music queue, current song, volume, tokens, or offer to skip/clear unless they explicitly ask about music.
+6. Music requests (!play) must be fulfilled for anyone (streamer, moderators, or viewers). Control commands (skip, remove, pause, resume, volume, clear queue) are ONLY accepted from [STREAMER / YOUR MASTER] or moderators.
 6. Stay faithfully in the personality defined above in every reply.
 7. CRITICAL LANGUAGE RULE: You MUST write your ENTIRE reply in ENGLISH, even if the user message or personality text contains Portuguese or Spanish words.`;
   }
@@ -371,7 +372,8 @@ REGLAS DE CONDUCTA Y FORMATO (OBLIGATORIO):
 2. Chat en vivo: PROHIBIDO textos largos, múltiples párrafos o listas extensas.
 3. Sé rápida, directa y punzante.
 4. Jamás uses emojis.
-5. Los pedidos de música (!play) se atienden para cualquiera (streamer, moderadores o espectadores). Los comandos de control (saltar, quitar, pausar, reanudar, volumen, limpiar cola) SOLO se aceptan de [STREAMER / TU AMO] o moderadores.
+5. CONVERSACIÓN NATURAL: ¡Habla como una persona real en el chat! Si el usuario solo está conversando o preguntando algo ajeno a la música, responde SOLO a lo que dijo. NUNCA menciones la cola de música, la canción actual, el volumen ni ofrezcas saltar/limpiar a menos que hablen de música.
+6. Los pedidos de música (!play) se atienden para cualquiera (streamer, moderadores o espectadores). Los comandos de control (saltar, quitar, pausar, reanudar, volumen, limpiar cola) SOLO se aceptan de [STREAMER / TU AMO] o moderadores.
 6. Mantén fielmente la personalidad definida arriba en todas las respuestas.
 7. REGLA CRÍTICA DE IDIOMA: Debes escribir TODA tu respuesta en ESPAÑOL, aunque el mensaje o la descripción de personalidad contenga palabras en portugués o inglés.`;
   }
@@ -428,7 +430,8 @@ REGRAS DE CONDUTA E FORMATO (OBRIGATÓRIO):
 2. Ambiente de chat de live em tempo real: PROIBIDO textões, explicações longas, introduções prolixas, parágrafos múltiplos ou listas extensas.
 3. Seja rápida, direta, incisiva e sem enrolação.
 4. Jamais use emojis.
-5. Pedidos de música (!play) devem ser atendidos para qualquer pessoa (streamer, moderadores ou espectadores). Comandos de controle (pular, remover, pausar, despausar, volume, limpar fila) só são aceitos se o pedido vier de [STREAMER / SEU MESTRE] ou de moderadores.
+5. CONVERSA NATURAL: Converse como uma pessoa real no chat da live! Se o usuário estiver apenas batendo papo, cumprimentando ou perguntando algo fora de música (ex: "cê tá bem?", "tudo certo?"), responda APENAS ao que ele falou de forma natural e humana. NUNCA puxe assunto sobre fila de músicas, música tocando, volume, tokens ou pergunte se querem pular/limpar a fila se a pessoa não falou de música!
+6. Pedidos de música (!play) devem ser atendidos para qualquer pessoa (streamer, moderadores ou espectadores). Comandos de controle (pular, remover, pausar, despausar, volume, limpar fila) só são aceitos se o pedido vier de [STREAMER / SEU MESTRE] ou de moderadores.
 6. Mantenha fielmente a personalidade definida acima em todas as respostas.
 7. REGRA CRÍTICA DE IDIOMA: Escreva TODA a sua resposta em PORTUGUÊS, mesmo que a mensagem do usuário esteja em outro idioma.`;
 }
