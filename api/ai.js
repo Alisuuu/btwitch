@@ -45,7 +45,7 @@ export default async function handler(req, res) {
 
   try {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 12000);
+    const t = setTimeout(() => ctrl.abort(), 22000);
 
     const safeHistory = Array.isArray(history)
       ? history.filter((h) => h && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string').slice(-8)
@@ -64,7 +64,7 @@ export default async function handler(req, res) {
           ...safeHistory,
           { role: 'user', content: prompt.slice(0, 1200) }
         ],
-        max_tokens: 800,
+        max_tokens: 1024,
         temperature: 0.8
       }),
       signal: ctrl.signal
@@ -76,7 +76,11 @@ export default async function handler(req, res) {
       return res.status(r.status).json({ error: err, status: r.status });
     }
 
-    let clean = (data?.choices?.[0]?.message?.content || '').replace(/[\r\n]+/g, ' ').trim();
+    let clean = (data?.choices?.[0]?.message?.content || '')
+      .replace(/<think>[\s\S]*?<\/think>/gi, '')
+      .replace(/<think>[\s\S]*$/gi, '')
+      .replace(/[\r\n]+/g, ' ')
+      .trim();
     if ((clean.startsWith('"') && clean.endsWith('"')) || (clean.startsWith('“') && clean.endsWith('”'))) {
       clean = clean.slice(1, -1).trim();
     }

@@ -535,4 +535,25 @@ await multiRunner(msg('!ia cria comando !hack', { userId: 'viewer_x', displayNam
 await new Promise((r) => setTimeout(r, 200));
 assert(!store.state.config.custom.hack, 'Espectador comum não pode criar comando via IA');
 
+console.log('\n38) !ia remove tags <think> e avisa em timeout/erro em vez de travar em silêncio');
+const thinkSent = [];
+let thinkMode = 'think';
+const thinkRunner = createRunner({
+  store,
+  send: (t) => thinkSent.push(t),
+  resolveUrl: async () => ({ type: 'video', item: null, items: [] }),
+  searchQ: async () => [],
+  fetchAi: async () => {
+    if (thinkMode === 'timeout') return { ok: false, status: 504, error: 'timeout' };
+    return { ok: true, text: '<think>pensando na letra...</think>!tts E nessa loucura de dizer que não te quero' };
+  },
+});
+await thinkRunner(msg('!ia cante evidencias em voz alta', { userId: 'st1', displayName: 'Alisu_Melo', broadcaster: true }));
+assert(thinkSent[0] === '!tts E nessa loucura de dizer que não te quero', 'Removeu <think> e manteve !tts limpo');
+
+thinkSent.length = 0;
+thinkMode = 'timeout';
+await thinkRunner(msg('!ia cante outra', { userId: 'st1', displayName: 'Alisu_Melo', broadcaster: true }));
+assert(thinkSent[0] && /travadinha|timed out|tardó/i.test(thinkSent[0]), 'Avisou no chat quando deu timeout em vez de ficar em silêncio');
+
 console.log('\n✅ Smoke test concluído.\n');

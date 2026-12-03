@@ -44,7 +44,7 @@ export async function askAiDirect(prompt, cfg = {}, deps = {}) {
     : [];
 
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 20000);
+  const t = setTimeout(() => ctrl.abort(), 25000);
 
   const messages = [
     { role: 'system', content: sys },
@@ -65,7 +65,7 @@ export async function askAiDirect(prompt, cfg = {}, deps = {}) {
           body: JSON.stringify({
             model,
             messages,
-            max_tokens: 800,
+            max_tokens: 1024,
             temperature: 0.8,
           }),
           signal: ctrl.signal,
@@ -1032,11 +1032,23 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
           `@${msg.displayName} Clave de IA inválida o no autorizada. Revisa el panel.`
         ));
       }
-      // Silencia falhas transitórias, timeouts ou instâncias sem chave própria
+      // Avisa no chat em caso de timeout ou rate limit para não parecer que o bot travou em silêncio
+      if (res.status === 504 || res.status === 429 || (res.error && /timeout|demorou|abort|rate/i.test(res.error))) {
+        return send(L(
+          `@${msg.displayName} A IA deu uma travadinha agora, tente de novo em instantes!`,
+          `@${msg.displayName} AI timed out or is busy right now, please try again!`,
+          `@${msg.displayName} La IA tardó demasiado ahora, ¡intenta de nuevo en un momento!`
+        ));
+      }
+      // Silencia outras falhas transitórias ou instâncias sem chave própria
       return;
     }
 
-    let clean = (res.text || '').replace(/[\r\n]+/g, ' ').trim();
+    let clean = (res.text || '')
+      .replace(/<think>[\s\S]*?<\/think>/gi, '')
+      .replace(/<think>[\s\S]*$/gi, '')
+      .replace(/[\r\n]+/g, ' ')
+      .trim();
     if ((clean.startsWith('"') && clean.endsWith('"')) || (clean.startsWith('“') && clean.endsWith('”'))) {
       clean = clean.slice(1, -1).trim();
     }
@@ -1050,9 +1062,17 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     clean = clean.replace(/\bI\s+(can't|cannot|am\s+unable\s+to)\s+([^\.!]*)(request\s+music|play\s+music|access\s+the\s+app)[^\.!]*[\.!]/gi, '').trim();
     clean = clean.replace(/\b(peça|use|usa)\s+(você\s+mesmo|tú\s+mismo|o\s+comando|el\s+comando)\s+!play[^\.!]*[\.!]/gi, '').trim();
     if (!clean) {
-      clean = isStreamer
-        ? L('Música pedida no app com sucesso, meu mestre!', 'Song requested in the app, my master!', '¡Canción pedida en la app, mi maestro!')
-        : L('Música pedida na live!', 'Song requested!', '¡Canción pedida en el directo!');
+      if (/\b(cante|canta|cantar|sing)\b/i.test(question)) {
+        clean = L(
+          'Não consegui puxar essa letra agora, manda outro pedaço!',
+          'I could not recall those lyrics right now, try another song!',
+          'No pude recordar esa letra ahora, ¡prueba con otra canción!'
+        );
+      } else {
+        clean = isStreamer
+          ? L('Música pedida no app com sucesso, meu mestre!', 'Song requested in the app, my master!', '¡Canción pedida en la app, mi maestro!')
+          : L('Música pedida na live!', 'Song requested!', '¡Canción pedida en el directo!');
+      }
     }
 
     // Guarda histórico de diálogo para manter contexto nas próximas perguntas (incluindo quem falou)
