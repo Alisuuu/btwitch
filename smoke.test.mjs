@@ -402,4 +402,31 @@ assert(catSent.at(-1).includes('fazer login no painel'), 'Sem token orienta stre
 await catRunner(msg('!categoria sem_escopo', { userId: 'mod1', displayName: 'ModTop', mod: true }));
 assert(catSent.at(-1).includes('channel:manage:broadcast'), 'Sem escopo orienta streamer a refazer login');
 
+console.log('\n33) Fila de música desativada: bot não avisa no chat e IA adiciona músicas normalmente');
+store.update((s) => {
+  s.config.musicQueueEnabled = false;
+  s.now = null;
+  s.queue = [];
+});
+const disabledSent = [];
+const disabledRunner = createRunner({
+  store,
+  send: (t) => disabledSent.push(t),
+  resolveUrl: async (u) => ({ type: 'video', item: { id: 'vid_disabled', title: 'Música Silenciosa', channel: 'Canal', duration: 180 }, items: [] }),
+  searchQ: async (q) => [{ id: 'vid_' + q.replace(/\W+/g, ''), title: q, channel: 'Canal', duration: 200 }],
+  fetchAi: async () => ({ ok: true, text: 'Adicionando agora! !play Nirvana - Smells Like Teen Spirit' }),
+});
+
+await disabledRunner(msg('!play Linkin Park', { userId: 'u99', displayName: 'ViewerTeste' }));
+await disabledRunner(msg('!fila', { userId: 'u99', displayName: 'ViewerTeste' }));
+await disabledRunner(msg('!skip', { userId: 'mod1', displayName: 'ModTop', mod: true }));
+assert(disabledSent.length === 0, 'Bot ficou em silêncio total no chat sem avisar que está desativado');
+assert(store.state.now === null && store.state.queue.length === 0, 'Comandos de fila no chat não alteraram a fila');
+
+await disabledRunner(msg('!ia toca Nirvana', { userId: 'u99', displayName: 'ViewerTeste' }));
+await new Promise((r) => setTimeout(r, 250));
+assert(store.state.now !== null && store.state.now.title.includes('Nirvana'), 'IA adicionou a música na fila normalmente mesmo com fila desativada');
+assert(!disabledSent.some((t) => t.startsWith('!play')), 'IA não emitiu !play no chat enquanto fila está desativada');
+assert(!disabledSent.some((t) => /desativad/i.test(t)), 'IA não avisou que a fila está desativada');
+
 console.log('\n✅ Smoke test concluído.\n');

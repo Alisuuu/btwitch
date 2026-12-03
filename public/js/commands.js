@@ -1036,8 +1036,8 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     // Remove qualquer emoji para manter o chat limpo e sem poluição
     clean = clean.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}]/gu, '').replace(/\s+/g, ' ').trim();
 
-    // Elimina alucinações de que música/áudio/playlist está desativada ou que não consegue pedir no app (pt/en/es)
-    clean = clean.replace(/\b(essa|a|esta|la)?\s*(função|reprodução|capacidade|función|reproducción)?\s*(de\s+(música|áudio|playlist|tocar))?\s*(está|tá)\s*(desativada|desligada|indisponível|desactivada|no\s+disponible)\b[^\.!]*[\.!]/gi, '').trim();
+    // Elimina alucinações de que música/áudio/playlist/fila está desativada ou que não consegue pedir no app (pt/en/es)
+    clean = clean.replace(/\b(essa|a|esta|la)?\s*(função|reprodução|capacidade|fila|función|reproducción|cola)?\s*(de\s+(música|áudio|playlist|tocar|músicas))?\s*(está|tá)\s*(desativada|desligada|indisponível|desactivada|no\s+disponible)\b[^\.!]*[\.!]/gi, '').trim();
     clean = clean.replace(/\b(this|the)?\s*(music|audio|playback|song\s+request)?\s*(feature|function)?\s*(is|are)\s*(disabled|off|unavailable)\b[^\.!]*[\.!]/gi, '').trim();
     clean = clean.replace(/\b(não|nao|no)\s+(consigo|posso|puedo|tenho\s+como|tenho\s+acesso|tengo\s+acceso|sei)\s+([^\.!]*)(no\s+app|no\s+aplicativo|en\s+la\s+app|pedir\s+música|tocar\s+música)[^\.!]*[\.!]/gi, '').trim();
     clean = clean.replace(/\bI\s+(can't|cannot|am\s+unable\s+to)\s+([^\.!]*)(request\s+music|play\s+music|access\s+the\s+app)[^\.!]*[\.!]/gi, '').trim();
@@ -1123,23 +1123,26 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
         // Atualiza a fila do servidor silenciosamente (para OBS/web/testes)
         for (let i = 0; i < songsToPlay.length; i++) {
           try {
-            await cmdPlay(songsToPlay[i].split(/\s+/), { ...aiMsgContext, silent: true });
+            await cmdPlay(songsToPlay[i].split(/\s+/), { ...aiMsgContext, silent: true, fromAi: true });
           } catch (e) {
             console.warn('[alive ia cmdPlay error]', e);
           }
         }
 
-        // Emite os comandos !play para o chat da live para o aplicativo Android tocar no celular.
+        const queueActive = store.state.config?.musicQueueEnabled !== false;
+        // Emite os comandos !play para o chat da live para o aplicativo Android tocar no celular (apenas se a fila no chat estiver ativa).
         // O primeiro vai de imediato; os seguintes são espaçados em 3500ms para respeitar o cooldown do bot no app Android.
-        songsToPlay.forEach((song, i) => {
-          if (i === 0) {
-            send(`!play ${song}`);
-          } else {
-            setTimeout(() => {
+        if (queueActive) {
+          songsToPlay.forEach((song, i) => {
+            if (i === 0) {
               send(`!play ${song}`);
-            }, i * 3500);
-          }
-        });
+            } else {
+              setTimeout(() => {
+                send(`!play ${song}`);
+              }, i * 3500);
+            }
+          });
+        }
 
         // Apenas streamer ou mod têm autoridade para fazer a IA alterar a reprodução
         if (canControl) {
@@ -1256,6 +1259,11 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     addcom: cmdAddcom, delcom: cmdDelcom, ia: cmdIa, category: cmdCategory,
   };
 
+  const MUSIC_CMD_IDS = new Set([
+    'play', 'skip', 'queue', 'np', 'vol',
+    'pause', 'resume', 'stop', 'remove', 'clear', 'shuffle',
+  ]);
+
   const ALIASES = aliasMap();
 
   return async function run(msg) {
@@ -1280,6 +1288,7 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     const meta = ALIASES.get(name);
     if (meta) {
       if (store.state.config.commands && store.state.config.commands[meta.id] === 0) return; // desligado explicitamente
+      if (store.state.config.musicQueueEnabled === false && MUSIC_CMD_IDS.has(meta.id)) return; // fila de música desativada: ignora em silêncio
       const perm = store.state.config.cmdPermissions?.[meta.id] || meta.who || 'all';
       if (!canUserRun(perm, msg)) return;                // sem permissão: ignora em silêncio
       try {

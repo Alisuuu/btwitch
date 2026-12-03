@@ -1378,7 +1378,25 @@ function tickNow() {
 }
 
 let queueSig = '';
+function updateMusicQueueToggleUI(s) {
+  const enabled = s?.config?.musicQueueEnabled !== false;
+  const btn = $('#btnToggleMusicQueue');
+  const lbl = $('#lblToggleMusicQueue');
+  const l = getCurrentLang();
+  if (btn) {
+    btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    btn.classList.toggle('danger', !enabled);
+    btn.classList.toggle('ghost', enabled);
+  }
+  if (lbl) {
+    lbl.textContent = pt(l, enabled ? 'queue_enabled_btn' : 'queue_disabled_btn');
+  }
+  const chk = $('#cfgMusicQueueEnabled');
+  if (chk) chk.checked = enabled;
+}
+
 function renderQueue(s) {
+  updateMusicQueueToggleUI(s);
   const sig = s.queue.map((x) => x.id + '|' + x.requestedBy + '|' + x.title).join('§');
   if (sig === queueSig) return;
   queueSig = sig;
@@ -1499,6 +1517,17 @@ $('#btnStop').addEventListener('click', () => {
   });
   store.flush();
   toast(pt(l, 'toast_stopped'));
+});
+
+$('#btnToggleMusicQueue')?.addEventListener('click', () => {
+  const next = store.state.config?.musicQueueEnabled === false;
+  store.update((s) => {
+    s.config.musicQueueEnabled = next;
+    pushLog(s, 'config', next ? 'Fila de músicas ativada' : 'Fila de músicas desativada no chat');
+  });
+  store.flush();
+  updateMusicQueueToggleUI(store.state);
+  toast(next ? 'Fila de músicas ativada.' : 'Fila de músicas desativada (sem avisos no chat).');
 });
 
 $('#btnShuffle').addEventListener('click', () => {
@@ -2350,6 +2379,7 @@ function syncConfigForm(s) {
   if ($('#cfgLangTop')) $('#cfgLangTop').value = curLang;
   applyPanelI18n(curLang);
 
+  if ($('#cfgMusicQueueEnabled')) $('#cfgMusicQueueEnabled').checked = c.musicQueueEnabled !== false;
   if ($('#cfgEveryone')) $('#cfgEveryone').checked = !!c.allowEveryonePlay;
   if ($('#cfgAnnounceNow')) $('#cfgAnnounceNow').checked = !!c.announceNow;
   if ($('#cfgAnnounceQueue')) $('#cfgAnnounceQueue').checked = !!c.announceQueue;
@@ -2403,6 +2433,7 @@ function saveConfig() {
     if (newChan) s.config.channel = newChan;
     s.config.language = selectedLang;
     if ($('#cfgNick')) s.config.botNick = $('#cfgNick').value.trim().toLowerCase();
+    if ($('#cfgMusicQueueEnabled')) s.config.musicQueueEnabled = $('#cfgMusicQueueEnabled').checked;
     if ($('#cfgEveryone')) s.config.allowEveryonePlay = $('#cfgEveryone').checked;
     if ($('#cfgAnnounceNow')) s.config.announceNow = $('#cfgAnnounceNow').checked;
     if ($('#cfgAnnounceQueue')) s.config.announceQueue = $('#cfgAnnounceQueue').checked;
@@ -2810,10 +2841,10 @@ store.subscribe((s) => {
     return;
   }
   if (runnerBusy) { prevNowId = id; return; }
-  if (id && id !== prevNowId && s.config.announceNow) {
+  if (id && id !== prevNowId && s.config.announceNow && s.config.musicQueueEnabled !== false) {
     send(`Tocando agora: ${short(s.now.title, 70)} — pedido por ${s.now.requestedBy}`);
   }
-  if (grew && newest && s.config.announceQueue) {
+  if (grew && newest && s.config.announceQueue && s.config.musicQueueEnabled !== false) {
     send(`Na fila: ${short(newest.title, 60)} (posição ${s.queue.length}) — ${newest.requestedBy}`);
   }
   prevNowId = id;

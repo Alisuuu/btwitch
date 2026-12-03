@@ -25,6 +25,7 @@ export function defaultState() {
       twitchClientId: '',          // client_id do token do streamer
       twitchBroadcasterId: '',     // user_id do streamer na Twitch
       language: 'pt',              // pt | en | es
+      musicQueueEnabled: true,     // ativa/desativa os comandos de fila de música no chat
       allowEveryonePlay: true,     // qualquer um pode pedir música
       perUserCooldown: 15,         // segundos entre pedidos por usuário
       globalCooldown: 2,           // segundos entre comandos (anti-flood)
@@ -242,6 +243,7 @@ export function sanitize(raw) {
   out.config.language = ['pt', 'en', 'es'].includes(String(out.config.language || '').toLowerCase())
     ? String(out.config.language).toLowerCase()
     : 'pt';
+  out.config.musicQueueEnabled = rc.musicQueueEnabled !== false;
   out.config.maxQueue = clampInt(out.config.maxQueue, 1, 500, 50);
   out.config.maxPlaylist = clampInt(out.config.maxPlaylist, 1, 100, 20);
   out.config.perUserCooldown = clampInt(out.config.perUserCooldown, 0, 3600, 15);

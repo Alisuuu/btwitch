@@ -321,6 +321,10 @@
             <span class="count" id="queueCount">0</span>
           </h2>
           <div class="queue-actions">
+            <button class="btn small ghost" id="btnToggleMusicQueue" type="button" title="Ativar ou desativar a função fila de música no chat">
+              <span data-icon="power" data-size="13"></span>
+              <span id="lblToggleMusicQueue" data-i18n="queue_enabled_btn">Fila Ativa</span>
+            </button>
             <button class="btn small ghost" id="btnShuffle" title="Embaralhar ordem da fila">
               <span data-icon="shuffle" data-size="13"></span>
               Sortear
@@ -826,6 +830,7 @@
         <span data-i18n="cfg_rules_title">Regras &amp; Moderação do Bot</span>
       </h2>
       <div class="checks" style="margin-top: 12px; margin-bottom: 16px;">
+        <label class="check"><input type="checkbox" id="cfgMusicQueueEnabled"> <span data-i18n="cfg_music_queue_enabled">Ativar função fila de músicas no chat</span></label>
         <label class="check"><input type="checkbox" id="cfgEveryone"> <span data-i18n="cfg_everyone">Todos podem pedir música (!play)</span></label>
         <label class="check"><input type="checkbox" id="cfgAnnounceNow"> <span data-i18n="cfg_announce_now">Anunciar início de faixa no chat</span></label>
         <label class="check"><input type="checkbox" id="cfgAnnounceQueue"> <span data-i18n="cfg_announce_queue">Anunciar adições na fila</span></label>
