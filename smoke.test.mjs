@@ -445,4 +445,28 @@ await fallbackAiRunner(msg('!ia adicione algumas músicas', { userId: 'st1', dis
 await new Promise((r) => setTimeout(r, 250));
 assert(store.state.now !== null && store.state.queue.length >= 2, 'Adicionou múltiplas músicas na fila mesmo quando a IA esqueceu o !play');
 
+console.log('\n35) !ia com !tts e "sem mencionar meu @"');
+const ttsSent = [];
+let aiReplyText = '!tts @oVOiD51 te dei o sol te dei o mar para ganhar seu coração você é raio de saudade meteoro da paixão';
+const ttsRunner = createRunner({
+  store,
+  send: (t) => ttsSent.push(t),
+  resolveUrl: async () => ({ type: 'video', item: null, items: [] }),
+  searchQ: async () => [],
+  fetchAi: async () => ({ ok: true, text: aiReplyText }),
+});
+await ttsRunner(msg('!ia cante meteoro da paixão em voz alta sem mencionar meu @', { userId: 'v1', displayName: 'oVOiD51' }));
+assert(ttsSent[0] === '!tts te dei o sol te dei o mar para ganhar seu coração você é raio de saudade meteoro da paixão', 'TTS removeu @oVOiD51 quando usuário pediu sem mencionar @ e não prefixou @ no !tts');
+
+ttsSent.length = 0;
+aiReplyText = '@oVOiD51 Tudo certo por aqui, sem estresse no chat.';
+await ttsRunner(msg('!ia responde aí sem mencionar meu @', { userId: 'v3', displayName: 'oVOiD51' }));
+assert(ttsSent[0] === 'Tudo certo por aqui, sem estresse no chat.', 'Resposta em texto normal também omitiu @oVOiD51 quando pedido');
+
+ttsSent.length = 0;
+const longLyrics = 'te dei o sol te dei o mar para ganhar seu coração você é raio de saudade meteoro da paixão explosão de sentimentos que eu não pude acreditar ah como é bom poder te amar e nunca mais te deixar';
+aiReplyText = `!tts ${longLyrics}`;
+await ttsRunner(msg('!ia cante em voz alta', { userId: 'v2', displayName: 'Alisu_Melo', broadcaster: true }));
+assert(ttsSent[0] === `!tts ${longLyrics}`, 'TTS preservou fala longa (>170 chars) sem cortar no meio');
+
 console.log('\n✅ Smoke test concluído.\n');

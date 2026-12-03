@@ -62,7 +62,7 @@ export default async function handler(req, res) {
         messages: [
           { role: 'system', content: sys },
           ...safeHistory,
-          { role: 'user', content: prompt.slice(0, 500) }
+          { role: 'user', content: prompt.slice(0, 1200) }
         ],
         max_tokens: 800,
         temperature: 0.8

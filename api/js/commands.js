@@ -49,7 +49,7 @@ export async function askAiDirect(prompt, cfg = {}, deps = {}) {
   const messages = [
     { role: 'system', content: sys },
     ...history,
-    { role: 'user', content: prompt.slice(0, 450) },
+    { role: 'user', content: prompt.slice(0, 1200) },
   ];
 
   try {
@@ -1053,8 +1053,8 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
         : L('Música pedida na live!', 'Song requested!', '¡Canción pedida en el directo!');
     }
 
-    // Guarda histórico de diálogo para manter contexto nas próximas perguntas
-    aiHistory.push({ role: 'user', content: `${roleTag} ${question}` });
+    // Guarda histórico de diálogo para manter contexto nas próximas perguntas (incluindo quem falou)
+    aiHistory.push({ role: 'user', content: `${roleTag} ${msg.displayName ? msg.displayName + ': ' : ''}${question}` });
     aiHistory.push({ role: 'assistant', content: clean });
     if (aiHistory.length > 16) aiHistory.splice(0, aiHistory.length - 16);
 
@@ -1251,24 +1251,43 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
 
     // Limpa comandos !play brutos da resposta conversacional para não poluir
     let textReply = clean.replace(/!play\s+[^\n\r!]+/gi, '').replace(/\s+/g, ' ').trim();
+    const wantsTts = /(?:^|\s)!tts\b/i.test(textReply);
+    const maxLen = wantsTts ? 350 : 170;
+
     if (!textReply) {
       textReply = isStreamer
         ? L('Músicas pedidas para o app, meu mestre!', 'Songs queued in the app, my master!', '¡Canciones pedidas en la app, mi maestro!')
         : L('Músicas adicionadas na fila!', 'Songs added to the queue!', '¡Canciones añadidas a la cola!');
-    } else if (textReply.length > 170) {
-      const lastPunct = Math.max(textReply.lastIndexOf('.', 165), textReply.lastIndexOf('!', 165), textReply.lastIndexOf('?', 165));
+    } else if (textReply.length > maxLen) {
+      const cut = maxLen - 5;
+      const lastPunct = Math.max(textReply.lastIndexOf('.', cut), textReply.lastIndexOf('!', cut), textReply.lastIndexOf('?', cut));
       if (lastPunct > 50) {
         textReply = textReply.slice(0, lastPunct + 1).trim();
       } else {
-        textReply = textReply.slice(0, 165).trim() + '...';
+        textReply = textReply.slice(0, cut).trim() + '...';
       }
     }
 
+    const noMention = /(?:sem\s+(?:me\s+)?mencionar(?:\s+(?:o\s+)?meu)?\s*@?|sem\s+(?:me\s+)?marcar|sem\s+(?:o\s+)?meu\s*@|sem\s+@|n[ãa]o\s+(?:me\s+)?mencion[ea](?:\s+(?:o\s+)?meu)?\s*@?|n[ãa]o\s+(?:me\s+)?marqu[ea]|sem\s+falar\s+(?:o\s+)?meu\s+nome|don'?t\s+mention(?:\s+me)?|no\s+mention|without\s+@|sin\s+mencionar)/i.test(question);
+    const stripSelfMention = (s) => {
+      if (!msg.displayName) return s;
+      const escaped = msg.displayName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return s.replace(new RegExp(`(?:^|\\s)@${escaped}\\b[:,]?\\s*`, 'gi'), ' ').replace(/\s+/g, ' ').trim();
+    };
+
     // 2. Decide uso de TTS: só fala em voz alta (!tts) se a própria IA decidiu colocar !tts na resposta!
-    const wantsTts = /^\s*!tts\b/i.test(textReply);
+    // Nunca prefixa @username no !tts para o sintetizador de voz não ler "arroba fulano"
     if (wantsTts) {
-      const speech = textReply.replace(/^\s*!tts\s*/i, '').trim();
-      return send(`!tts @${msg.displayName} ${speech}`);
+      let speech = textReply.replace(/^.*?!tts\s*/i, '').trim();
+      speech = stripSelfMention(speech);
+      if (speech) {
+        return send(`!tts ${speech}`);
+      }
+    }
+
+    if (noMention) {
+      const cleanNoMention = stripSelfMention(textReply);
+      return send(cleanNoMention || textReply);
     }
 
     // Caso contrário, responde em texto puro no chat (SEM TTS forçado)
