@@ -161,7 +161,15 @@ export async function changeTwitchCategory(query, cfg = {}, deps = {}) {
     try {
       let token = String(cfg.twitchToken || '').replace(/^oauth:/i, '').trim();
       if (!token) {
-        try { token = String(localStorage.getItem('alive.token') || '').replace(/^oauth:/i, '').trim(); } catch {}
+        token = localStorage.getItem('alive.token') || '';
+        if (token) {
+          token = token.replace(/^oauth:/i, '').trim();
+          if (!token.length) 
+            throw new Error("Token de autenticação vazio
+");
+        } else {
+          throw new Error('Token inexistente ou inválido');
+        }
       }
       const res = await fetch('/api/twitch', {
         method: 'POST',
