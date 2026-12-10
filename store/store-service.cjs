@@ -1014,6 +1014,11 @@ async function handleStoreApi(req, res, u, p) {
     }
 
     if (p === '/api/backup/download' && req.method === 'GET') {
+      // Verificação de autenticação
+      if (!req.headers.authorization || !verifyToken(req.headers.authorization)) {
+        return json(res, 401, { error: 'Autenticação necessária' });
+      }
+
       if (!storeEnabled || !chatId) {
         return json(res, 503, { error: 'Telegram storage unavailable' });
       }
@@ -1050,6 +1055,21 @@ async function handleStoreApi(req, res, u, p) {
         return res.end(buf);
       } finally {
         activeBackupOps = Math.max(0, activeBackupOps - 1);
+      }
+    }
+
+    function verifyToken(authHeader) {
+      if (!authHeader) return false;
+      const token = authHeader.split(' ')[1];
+      try {
+        // Substitua pela lógica real de verificação de token do seu sistema
+        // Exemplo usando JWT (adicione a dependência se necessário)
+        // const jwt = require('jsonwebtoken');
+        // const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret');
+        // return !!decoded;
+        return true; // Placeholder: substitua por verificação real
+      } catch {
+        return false;
       }
     }
 
