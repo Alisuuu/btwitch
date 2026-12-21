@@ -189,6 +189,18 @@
             <button type="button" class="btn-apply-crop" id="btnApplyCrop" data-i18n="comp_apply_crop">Aplicar Corte</button>
           </div>
 
+          <div class="slider-field" style="margin-bottom:10px;">
+            <div class="slider-lbl"><span data-i18n="comp_cut_type">Tipo de corte</span></div>
+            <div class="preset-pills-wrap" id="cutTypePills">
+              <button type="button" class="pill-btn active" data-cut="rect">Retângulo</button>
+              <button type="button" class="pill-btn" data-cut="rounded">Arredondado</button>
+              <button type="button" class="pill-btn" data-cut="circle">Círculo</button>
+              <button type="button" class="pill-btn" data-cut="chamfer">Chanfrado</button>
+              <button type="button" class="pill-btn" data-cut="slant">Diagonal</button>
+              <button type="button" class="pill-btn" data-cut="hexagon">Hexágono</button>
+            </div>
+          </div>
+
           <div class="slider-field">
             <div class="slider-lbl"><span data-i18n="comp_zoom">Zoom do corte</span><b class="mono-val" id="valCropZoom">100%</b></div>
             <input type="range" id="inpCropZoom" min="100" max="320" step="2" value="100">

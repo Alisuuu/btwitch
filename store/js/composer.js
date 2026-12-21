@@ -34,7 +34,7 @@
   }
 
   function defaultCrop() {
-    return { zoom: 100, x: 0, y: 0, dim: 25, radius: 0, flip: false };
+    return { zoom: 100, x: 0, y: 0, dim: 25, radius: 0, flip: false, cutType: 'rect' };
   }
 
   /* ---------------- ESTADO DO COMPOSITOR ---------------- */
@@ -500,13 +500,98 @@
     return `translate(-50%, -50%) translate(${tx}%, ${ty}%) scale(${sx}, ${z})`;
   }
 
+  function cropShapeCss(crop) {
+    const c = crop || defaultCrop();
+    const cut = c.cutType || 'rect';
+    if (cut === 'circle') {
+      return { borderRadius: '50%', clipPath: 'none' };
+    }
+    if (cut === 'rounded') {
+      return { borderRadius: Math.max(20, Number(c.radius || 24)) + 'px', clipPath: 'none' };
+    }
+    if (cut === 'chamfer') {
+      return { borderRadius: '0px', clipPath: 'polygon(8% 0, 92% 0, 100% 16%, 100% 84%, 92% 100%, 8% 100%, 0 84%, 0 16%)' };
+    }
+    if (cut === 'slant') {
+      return { borderRadius: '0px', clipPath: 'polygon(8% 0, 100% 0, 92% 100%, 0 100%)' };
+    }
+    if (cut === 'hexagon') {
+      return { borderRadius: '0px', clipPath: 'polygon(15% 0%, 85% 0%, 100% 50%, 85% 100%, 15% 100%, 0% 50%)' };
+    }
+    return { borderRadius: (c.radius || 0) + 'px', clipPath: 'none' };
+  }
+
+  function applyCanvasCutClip(ctx, w, h, crop) {
+    const c = crop || defaultCrop();
+    const cut = c.cutType || 'rect';
+    if (cut === 'circle') {
+      ctx.beginPath();
+      ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      return;
+    }
+    if (cut === 'chamfer') {
+      const cx = w * 0.08;
+      const cy = h * 0.16;
+      ctx.beginPath();
+      ctx.moveTo(cx, 0);
+      ctx.lineTo(w - cx, 0);
+      ctx.lineTo(w, cy);
+      ctx.lineTo(w, h - cy);
+      ctx.lineTo(w - cx, h);
+      ctx.lineTo(cx, h);
+      ctx.lineTo(0, h - cy);
+      ctx.lineTo(0, cy);
+      ctx.closePath();
+      ctx.clip();
+      return;
+    }
+    if (cut === 'slant') {
+      const sx = w * 0.08;
+      ctx.beginPath();
+      ctx.moveTo(sx, 0);
+      ctx.lineTo(w, 0);
+      ctx.lineTo(w - sx, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.clip();
+      return;
+    }
+    if (cut === 'hexagon') {
+      ctx.beginPath();
+      ctx.moveTo(w * 0.15, 0);
+      ctx.lineTo(w * 0.85, 0);
+      ctx.lineTo(w, h * 0.5);
+      ctx.lineTo(w * 0.85, h);
+      ctx.lineTo(w * 0.15, h);
+      ctx.lineTo(0, h * 0.5);
+      ctx.closePath();
+      ctx.clip();
+      return;
+    }
+    const rVal = cut === 'rounded' ? Math.max(24, Number(c.radius || 24)) : Number(c.radius || 0);
+    if (rVal > 0) {
+      const r = Math.min(rVal, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(r, 0);
+      ctx.arcTo(w, 0, w, h, r);
+      ctx.arcTo(w, h, 0, h, r);
+      ctx.arcTo(0, h, 0, 0, r);
+      ctx.arcTo(0, 0, w, 0, r);
+      ctx.closePath();
+      ctx.clip();
+    }
+  }
+
   function renderCroppedMarkup(layer, thumbSize) {
     if (!layer.imageUrl) return '';
     const c = layer.crop || defaultCrop();
     const isContain = layer.fit === 'contain';
     const dimOp = (c.dim || 0) / 100;
+    const shape = cropShapeCss(c);
     return `
-      <div class="cropped-img-view ${isContain ? 'is-contain' : ''}" style="border-radius:${c.radius || 0}px">
+      <div class="cropped-img-view ${isContain ? 'is-contain' : ''}" style="border-radius:${shape.borderRadius};clip-path:${shape.clipPath}">
         <img src="${proxyImg(layer.imageUrl, thumbSize)}" alt="" style="transform:${cropTransformCss(c)}">
         ${dimOp > 0 ? `<div class="cropped-img-scrim" style="background:rgba(0,0,0,${dimOp})"></div>` : ''}
       </div>
@@ -728,13 +813,20 @@
           frameBox.style.height = Math.max(18, Math.round(fh)) + 'px';
           frameBox.style.left = (50 + (c.x || 0) * 0.35) + '%';
           frameBox.style.top = (50 + (c.y || 0) * 0.35) + '%';
-          frameBox.style.borderRadius = Math.min(20, c.radius || 0) + 'px';
+          const shape = cropShapeCss(c);
+          frameBox.style.borderRadius = shape.borderRadius === '50%' ? '50%' : Math.min(20, parseInt(shape.borderRadius, 10) || 0) + 'px';
+          frameBox.style.clipPath = shape.clipPath;
         }
       } else {
         imgEl.style.display = 'none';
         if (frameBox) frameBox.style.display = 'none';
         hintEl.style.display = 'flex';
       }
+
+      const activeCut = c.cutType || 'rect';
+      $$('#cutTypePills .pill-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.cut === activeCut);
+      });
 
       const applyBtn = $('#btnApplyCrop');
       if (applyBtn) {
@@ -871,7 +963,10 @@
         const dy = ev.clientY - startY;
         c.x = Math.max(-100, Math.min(100, Math.round(origX + dx * 0.7)));
         c.y = Math.max(-100, Math.min(100, Math.round(origY + dy * 0.7)));
-        STATE.cropDirty = true;
+        const { _layerId, ...applied } = c;
+        layer.crop = applied;
+        STATE.cropDirty = false;
+        renderStage();
         renderInspector();
       };
       const onUp = () => {
@@ -907,17 +1002,7 @@
     const c = layer.crop || defaultCrop();
 
     ctx.save();
-    if (c.radius > 0) {
-      const r = Math.min(c.radius, w / 2, h / 2);
-      ctx.beginPath();
-      ctx.moveTo(r, 0);
-      ctx.arcTo(w, 0, w, h, r);
-      ctx.arcTo(w, h, 0, h, r);
-      ctx.arcTo(0, h, 0, 0, r);
-      ctx.arcTo(0, 0, w, 0, r);
-      ctx.closePath();
-      ctx.clip();
-    }
+    applyCanvasCutClip(ctx, w, h, c);
 
     if (layer.role !== 'logo') {
       ctx.fillStyle = '#07070c';
@@ -1038,11 +1123,12 @@
         ctx.save();
         const cover = Math.max(w / bgImg.width, h / bgImg.height);
         const breath = 1 + 0.025 * pulse;
-        const dw = bgImg.width * cover * (crop.zoom || 1) * breath;
-        const dh = bgImg.height * cover * (crop.zoom || 1) * breath;
-        const cx = w / 2 + ((crop.x || 50) - 50) / 100 * w * 0.5;
-        const cy = h / 2 + ((crop.y || 50) - 50) / 100 * h * 0.5;
-        ctx.translate(cx, cy);
+        const z = (crop.zoom || 100) / 100;
+        const dw = bgImg.width * cover * z * breath;
+        const dh = bgImg.height * cover * z * breath;
+        const panX = -((crop.x || 0) / 100) * w * 0.45;
+        const panY = -((crop.y || 0) / 100) * h * 0.45;
+        ctx.translate(w / 2 + panX, h / 2 + panY);
         if (crop.flip) ctx.scale(-1, 1);
         ctx.drawImage(bgImg, -dw / 2, -dh / 2, dw, dh);
         ctx.restore();
@@ -1424,8 +1510,9 @@
       const l = getLayer(STATE.selectedId);
       if (hasImageCrop(l)) {
         STATE.draftCrop = Object.assign({ _layerId: l.id }, defaultCrop());
-        STATE.cropDirty = true;
-        renderInspector();
+        l.crop = defaultCrop();
+        STATE.cropDirty = false;
+        renderAll();
       }
     });
 
@@ -1438,6 +1525,27 @@
       renderAll();
     });
 
+    const syncLiveCrop = (l) => {
+      if (!l || !STATE.draftCrop) return;
+      const { _layerId, ...applied } = STATE.draftCrop;
+      l.crop = applied;
+      STATE.cropDirty = false;
+      renderStage();
+      renderInspector();
+    };
+
+    $$('#cutTypePills .pill-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const l = getLayer(STATE.selectedId);
+        if (!hasImageCrop(l)) return;
+        if (!STATE.draftCrop || STATE.draftCrop._layerId !== l.id) {
+          STATE.draftCrop = Object.assign({ _layerId: l.id }, l.crop || defaultCrop());
+        }
+        STATE.draftCrop.cutType = btn.dataset.cut || 'rect';
+        syncLiveCrop(l);
+      });
+    });
+
     const bindCropSlider = (id, key) => {
       $(id).addEventListener('input', (e) => {
         const l = getLayer(STATE.selectedId);
@@ -1446,8 +1554,7 @@
           STATE.draftCrop = Object.assign({ _layerId: l.id }, l.crop || defaultCrop());
         }
         STATE.draftCrop[key] = Number(e.target.value);
-        STATE.cropDirty = true;
-        renderInspector();
+        syncLiveCrop(l);
       });
     };
     bindCropSlider('#inpCropZoom', 'zoom');
@@ -1463,8 +1570,7 @@
         STATE.draftCrop = Object.assign({ _layerId: l.id }, l.crop || defaultCrop());
       }
       STATE.draftCrop.flip = e.target.checked;
-      STATE.cropDirty = true;
-      renderInspector();
+      syncLiveCrop(l);
     });
 
     const bindNum = (id, prop, min, max) => {
