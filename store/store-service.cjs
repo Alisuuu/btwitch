@@ -48,6 +48,77 @@ const HOST = process.env.HOST || '0.0.0.0';
 const MEM_MAX = 48 * 1024 * 1024;   // cache em RAM (jamais em disco)
 const MAX_ASSETS = 40;              // teto de arquivos publicados por tema
 
+const reportRateMap = new Map();
+const REPORT_WINDOW_MS = 10 * 60 * 1000;
+const REPORT_MAX_PER_WINDOW = 5;
+const REPORT_THEME_COOLDOWN_MS = 60 * 1000;
+
+function getClientIp(req) {
+  const xff = req.headers && req.headers['x-forwarded-for'];
+  if (xff) return String(xff).split(',')[0].trim();
+  return (req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
+function checkReportRateLimit(req, themeId) {
+  const now = Date.now();
+  const ip = getClientIp(req);
+  for (const [k, v] of reportRateMap.entries()) {
+    if (now - v.last > REPORT_WINDOW_MS) reportRateMap.delete(k);
+  }
+  const ipKey = 'ip:' + ip;
+  const ipRec = reportRateMap.get(ipKey) || { count: 0, start: now, last: now };
+  if (now - ipRec.start > REPORT_WINDOW_MS) {
+    ipRec.count = 0;
+    ipRec.start = now;
+  }
+  if (ipRec.count >= REPORT_MAX_PER_WINDOW) {
+    return { ok: false, error: 'Muitas denúncias em pouco tempo. Tente mais tarde.' };
+  }
+  const themeKey = 'theme:' + ip + ':' + String(themeId || '');
+  const themeRec = reportRateMap.get(themeKey);
+  if (themeRec && (now - themeRec.last) < REPORT_THEME_COOLDOWN_MS) {
+    return { ok: false, error: 'Você já denunciou este tema recentemente.' };
+  }
+  ipRec.count += 1;
+  ipRec.last = now;
+  reportRateMap.set(ipKey, ipRec);
+  reportRateMap.set(themeKey, { last: now });
+  return { ok: true };
+}
+
+function getStoreAdminToken() {
+  return String(process.env.STORE_ADMIN_TOKEN || process.env.ALIVE_SECRET || '').trim();
+}
+
+function requireStoreAdmin(req, res, u) {
+  const expected = getStoreAdminToken();
+  if (!expected) {
+    if (process.env.NODE_ENV === 'production') {
+      json(res, 503, { error: 'STORE_ADMIN_TOKEN não configurado no servidor' });
+      return false;
+    }
+    const ip = getClientIp(req);
+    const isLocal = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+    if (!isLocal) {
+      json(res, 401, { error: 'Acesso administrativo restrito a localhost sem STORE_ADMIN_TOKEN' });
+      return false;
+    }
+    return true;
+  }
+  const auth = String((req.headers && req.headers.authorization) || '');
+  const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  const got = bearer ||
+    String((req.headers && req.headers['x-admin-token']) || '').trim() ||
+    String((u && u.searchParams && u.searchParams.get('token')) || '').trim();
+  const a = Buffer.from(got, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    json(res, 401, { error: 'Não autorizado' });
+    return false;
+  }
+  return true;
+}
+
 /* ---------------- config ---------------- */
 function readJson(p, fallback) {
   try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { return fallback; }
@@ -1146,11 +1217,13 @@ async function handleStoreApi(req, res, u, p) {
     }
 
     if (p === '/api/discover') {
+      if (!requireStoreAdmin(req, res, u)) return true;
       const chat = await discoverChat();
       return json(res, 200, { found: !!chat, chatId: chatId || null, chat: chat || null });
     }
 
     if (p === '/api/send' && req.method === 'POST') {
+      if (!requireStoreAdmin(req, res, u)) return true;
       if (!chatId) return json(res, 400, { error: 'chatId não definido' });
       const text = u.searchParams.get('text') || 'teste';
       const msg = await tg('sendMessage', { chat_id: chatId, text });
@@ -1269,6 +1342,7 @@ async function handleStoreApi(req, res, u, p) {
     }
 
     if (p === '/api/reindex' && req.method === 'POST') {
+      if (!requireStoreAdmin(req, res, u)) return true;
       // migra entradas antigas (que tinham arquivo em disco) pro Telegram
       const report = [];
       for (const f of db.files) {
@@ -1355,6 +1429,8 @@ async function handleStoreApi(req, res, u, p) {
     if (/^\/api\/themes\/[^/]+\/report$/.test(p) && req.method === 'POST') {
       if (!chatId) return json(res, 503, { ok: false, error: 'grupo ainda não conectado' });
       const rawId = decodeURIComponent(p.split('/')[3] || '');
+      const rl = checkReportRateLimit(req, rawId);
+      if (!rl.ok) return json(res, 429, { ok: false, error: rl.error });
       const rawBody = await readBody(req, 64 * 1024);
       let payload = {};
       try { payload = JSON.parse(rawBody.toString('utf8') || '{}'); } catch (e) {}
@@ -1427,6 +1503,7 @@ async function handleStoreApi(req, res, u, p) {
 
     /* reenvia o aviso do tema no grupo */
     if (/^\/api\/themes\/[^/]+\/notify$/.test(p) && req.method === 'POST') {
+      if (!requireStoreAdmin(req, res, u)) return true;
       const entry = db.files.find(f => f.id === p.split('/')[3]);
       if (!entry) return json(res, 404, { error: 'tema não encontrado' });
       if (!chatId) return json(res, 400, { error: 'grupo ainda não detectado' });
@@ -1453,6 +1530,7 @@ async function handleStoreApi(req, res, u, p) {
 
     /* apaga o tema: mensagens no grupo + índice */
     if (/^\/api\/themes\/[^/]+$/.test(p) && req.method === 'DELETE') {
+      if (!requireStoreAdmin(req, res, u)) return true;
       const id = decodeURIComponent(p.split('/')[3] || '');
       const entry = findThemeEntry(id);
       if (!entry) return json(res, 404, { error: 'tema não encontrado' });
