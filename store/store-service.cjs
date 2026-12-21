@@ -590,6 +590,43 @@ async function cleanupMessages(entry) {
   }
 }
 
+function findThemeEntry(rawId) {
+  const id = String(rawId || '').trim();
+  if (!id) return null;
+  return db.files.find(f =>
+    f.id === id ||
+    (f.theme && f.theme.themeId === id) ||
+    ('tema-' + (f.theme && f.theme.themeId)) === id ||
+    ('tema-' + f.id) === id
+  ) || null;
+}
+
+async function deleteThemeEntry(entry) {
+  if (!entry) return false;
+  await cleanupMessages(entry);
+  if (entry.manifestId && chatId) {
+    try { await tg('deleteMessage', { chat_id: chatId, message_id: entry.manifestId }); } catch (e) {}
+  }
+  db.files = db.files.filter(f => f.id !== entry.id);
+  saveDb();
+  return true;
+}
+
+async function isModerator(userId, targetChatId) {
+  const uid = Number(userId);
+  if (!uid) return false;
+  const list = Array.isArray(cfg.allowedUsers) ? cfg.allowedUsers.map(Number) : [];
+  if (list.includes(uid)) return true;
+  const cid = targetChatId || chatId;
+  if (!cid) return false;
+  try {
+    const mem = await tg('getChatMember', { chat_id: cid, user_id: uid });
+    return mem.status === 'creator' || mem.status === 'administrator';
+  } catch (e) {
+    return false;
+  }
+}
+
 /* ==========================================================================
    QUEM PODE PUBLICAR
    ========================================================================== */
@@ -661,26 +698,175 @@ let updateOffset = Number(cfg.updateOffset || 0);
 
 async function handleCommand(m) {
   const text = (m.text || '').trim();
-  if (!/^\/(start|ajuda|help|status)\b/i.test(text)) return false;
-  const who = (m.from && (m.from.first_name || m.from.username)) || 'você';
-  const lines = [
-    '👋 Olá, ' + esc(who) + '! Sou o storage da <b>Alive Store</b>.',
-    '',
-    '📦 Me mande o tema <code>.zip</code> (respondendo esta mensagem ou direto) que eu:',
-    '  1. leio o <code>theme.json</code>',
-    '  2. publico os <b>assets no grupo</b> (imagens, vídeos, standby)',
-    '  3. respondo aqui com o resumo e a loja já mostra o tema',
-    '',
-    '♻️ Reenviar o mesmo tema <b>substitui</b> o anterior (não duplica).',
-    '👥 Vários de uma vez pode — respondo tudo numa mensagem só.'
-  ];
-  try {
-    await sendSafe({
-      chat_id: m.chat.id, text: lines.join('\n'), parse_mode: 'HTML',
-      reply_to_message_id: m.message_id
+  const cmdMatch = text.match(/^\/([a-zA-Z0-9_]+)(?:@\w+)?(?:\s+([\s\S]+))?$/);
+  if (!cmdMatch) return false;
+  const cmd = cmdMatch[1].toLowerCase();
+  const arg = (cmdMatch[2] || '').trim();
+
+  if (/^(start|ajuda|help|status)$/.test(cmd)) {
+    const who = (m.from && (m.from.first_name || m.from.username)) || 'você';
+    const lines = [
+      '👋 Olá, ' + esc(who) + '! Sou o storage da <b>Alive Store</b>.',
+      '',
+      '📦 Me mande o tema <code>.zip</code> (respondendo esta mensagem ou direto) que eu:',
+      '  1. leio o <code>theme.json</code>',
+      '  2. publico os <b>assets no grupo</b> (imagens, vídeos, standby)',
+      '  3. respondo aqui com o resumo e a loja já mostra o tema',
+      '',
+      '♻️ Reenviar o mesmo tema <b>substitui</b> o anterior (não duplica).',
+      '👥 Vários de uma vez pode — respondo tudo numa mensagem só.',
+      '',
+      '🛡️ <b>Moderação (admins):</b>',
+      '• <code>/temas</code> — lista os temas publicados e seus IDs',
+      '• <code>/excluir ID</code> — apaga um tema (ou responda a mensagem dele com <code>/excluir</code>)'
+    ];
+    try {
+      await sendSafe({
+        chat_id: m.chat.id, text: lines.join('\n'), parse_mode: 'HTML',
+        reply_to_message_id: m.message_id
+      });
+    } catch (e) { console.log('! comando: ' + e.message); }
+    return true;
+  }
+
+  if (/^(temas|listar|themes)$/.test(cmd)) {
+    const ok = await isModerator(m.from && m.from.id, m.chat && m.chat.id);
+    if (!ok) {
+      await sendSafe({
+        chat_id: m.chat.id,
+        text: '❌ Apenas <b>administradores</b> podem listar os temas.',
+        parse_mode: 'HTML', reply_to_message_id: m.message_id
+      }).catch(() => {});
+      return true;
+    }
+    const items = db.files.filter(f => f.kind === 'theme');
+    if (!items.length) {
+      await sendSafe({
+        chat_id: m.chat.id,
+        text: '📭 Nenhum tema publicado no índice.',
+        parse_mode: 'HTML', reply_to_message_id: m.message_id
+      }).catch(() => {});
+      return true;
+    }
+    const shown = items.slice(0, 30).map(f => {
+      const name = (f.theme && f.theme.name) || f.name || f.id;
+      const author = (f.theme && f.theme.author) || '—';
+      return '• <b>' + esc(name) + '</b> — <code>' + esc(f.id) + '</code> (' + esc(author) + ')';
     });
-  } catch (e) { console.log('! comando: ' + e.message); }
-  return true;
+    if (items.length > 30) shown.push('\n… e mais ' + (items.length - 30) + ' tema(s).');
+    await sendSafe({
+      chat_id: m.chat.id,
+      text: '📋 <b>Temas na loja (' + items.length + '):</b>\n\n' + shown.join('\n') + '\n\nUse <code>/excluir ID</code> para remover.',
+      parse_mode: 'HTML', reply_to_message_id: m.message_id
+    }).catch(() => {});
+    return true;
+  }
+
+  if (/^(excluir|deletar|delete|remover)$/.test(cmd)) {
+    const ok = await isModerator(m.from && m.from.id, m.chat && m.chat.id);
+    if (!ok) {
+      await sendSafe({
+        chat_id: m.chat.id,
+        text: '❌ Apenas <b>administradores</b> podem excluir temas.',
+        parse_mode: 'HTML', reply_to_message_id: m.message_id
+      }).catch(() => {});
+      return true;
+    }
+
+    let entry = arg ? findThemeEntry(arg) : null;
+    if (!entry && !arg && m.reply_to_message) {
+      const rep = m.reply_to_message;
+      entry = db.files.find(f =>
+        f.messageId === rep.message_id ||
+        f.manifestId === rep.message_id ||
+        (Array.isArray(f.assetMessageIds) && f.assetMessageIds.includes(rep.message_id))
+      ) || null;
+      if (!entry && rep.text) {
+        const idMatch = rep.text.match(/Tema:\s*.*?\(([^)\s]+)\)/i);
+        if (idMatch) entry = findThemeEntry(idMatch[1]);
+      }
+    }
+
+    if (!entry) {
+      const msgText = arg
+        ? ('❌ Tema <code>' + esc(arg) + '</code> não encontrado no índice.')
+        : 'ℹ️ Uso: <code>/excluir ID_DO_TEMA</code>\nOu responda a mensagem do tema/denúncia com <code>/excluir</code>.\nUse <code>/temas</code> para ver os IDs.';
+      await sendSafe({
+        chat_id: m.chat.id,
+        text: msgText,
+        parse_mode: 'HTML', reply_to_message_id: m.message_id
+      }).catch(() => {});
+      return true;
+    }
+
+    const themeName = (entry.theme && entry.theme.name) || entry.name || entry.id;
+    await deleteThemeEntry(entry);
+    await sendSafe({
+      chat_id: m.chat.id,
+      text: '🗑️ Tema <b>' + esc(themeName) + '</b> (<code>' + esc(entry.id) + '</code>) excluído da loja e do grupo.',
+      parse_mode: 'HTML', reply_to_message_id: m.message_id
+    }).catch(() => {});
+    return true;
+  }
+
+  return false;
+}
+
+async function handleCallbackQuery(cq) {
+  const data = String((cq && cq.data) || '');
+  const match = /^report_(del|keep):(.+)$/.exec(data);
+  if (!match) return;
+
+  const action = match[1];
+  const targetId = match[2];
+  const msg = cq.message;
+  const targetChatId = msg && msg.chat && msg.chat.id;
+
+  const ok = await isModerator(cq.from && cq.from.id, targetChatId);
+  if (!ok) {
+    await tg('answerCallbackQuery', {
+      callback_query_id: cq.id,
+      text: '❌ Apenas administradores podem moderar denúncias.',
+      show_alert: true
+    }).catch(() => {});
+    return;
+  }
+
+  const modLabel = (cq.from && (cq.from.username ? '@' + cq.from.username : cq.from.first_name)) || 'Admin';
+  let statusLine = '';
+  let toastText = '';
+
+  if (action === 'del') {
+    const entry = findThemeEntry(targetId);
+    if (entry) {
+      await deleteThemeEntry(entry);
+      toastText = '🗑️ Tema excluído da loja!';
+      statusLine = '\n\n🗑️ <b>Excluído</b> por ' + esc(modLabel);
+    } else {
+      toastText = '⚠️ Tema não encontrado (já excluído ou estático).';
+      statusLine = '\n\n⚠️ <b>Não encontrado no índice</b> (verificado por ' + esc(modLabel) + ')';
+    }
+  } else {
+    toastText = '✅ Tema mantido na loja!';
+    statusLine = '\n\n✅ <b>Mantido</b> por ' + esc(modLabel);
+  }
+
+  await tg('answerCallbackQuery', {
+    callback_query_id: cq.id,
+    text: toastText
+  }).catch(() => {});
+
+  if (msg && targetChatId && msg.message_id) {
+    const baseText = esc(msg.text || '🚩 DENÚNCIA DE TEMA');
+    await tg('editMessageText', {
+      chat_id: targetChatId,
+      message_id: msg.message_id,
+      text: baseText + statusLine,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+      reply_markup: { inline_keyboard: [] }
+    }).catch(() => {});
+  }
 }
 
 async function pollLoop() {
@@ -688,10 +874,14 @@ async function pollLoop() {
     const updates = await tg('getUpdates', {
       timeout: 0,
       offset: updateOffset,
-      allowed_updates: JSON.stringify(['message'])
+      allowed_updates: JSON.stringify(['message', 'callback_query'])
     });
     for (const u of updates) {
       updateOffset = u.update_id + 1;
+      if (u.callback_query) {
+        await handleCallbackQuery(u.callback_query);
+        continue;
+      }
       const m = u.message;
       if (!m) continue;
 
@@ -1169,7 +1359,7 @@ async function handleStoreApi(req, res, u, p) {
       let payload = {};
       try { payload = JSON.parse(rawBody.toString('utf8') || '{}'); } catch (e) {}
 
-      const entry = db.files.find(f => f.id === rawId || (f.theme && f.theme.themeId === rawId) || ('tema-' + (f.theme && f.theme.themeId)) === rawId || ('tema-' + f.id) === rawId);
+      const entry = findThemeEntry(rawId);
       const themeName = String((entry && entry.theme && entry.theme.name) || payload.themeName || rawId).slice(0, 120);
       const authorName = String((entry && entry.theme && entry.theme.author) || payload.author || '—').slice(0, 80);
       const reason = String(payload.reason || 'other').slice(0, 100);
@@ -1211,7 +1401,19 @@ async function handleStoreApi(req, res, u, p) {
         (details ? ('\n• <b>Detalhes:</b> ' + escTg(details)) : '') +
         mentionLine;
 
-      const fields = { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true };
+      const cbId = String((entry && entry.id) || rawId).slice(0, 48);
+      const fields = {
+        chat_id: chatId,
+        text,
+        parse_mode: 'HTML',
+        disable_web_page_preview: true,
+        reply_markup: {
+          inline_keyboard: [[
+            { text: '🗑️ Excluir', callback_data: 'report_del:' + cbId },
+            { text: '✅ Manter', callback_data: 'report_keep:' + cbId }
+          ]]
+        }
+      };
       const replyId = entry && (entry.manifestId || entry.messageId);
       if (replyId) fields.reply_to_message_id = replyId;
 
@@ -1251,16 +1453,11 @@ async function handleStoreApi(req, res, u, p) {
 
     /* apaga o tema: mensagens no grupo + índice */
     if (/^\/api\/themes\/[^/]+$/.test(p) && req.method === 'DELETE') {
-      const id = p.split('/')[3];
-      const entry = db.files.find(f => f.id === id);
+      const id = decodeURIComponent(p.split('/')[3] || '');
+      const entry = findThemeEntry(id);
       if (!entry) return json(res, 404, { error: 'tema não encontrado' });
-      await cleanupMessages(entry);
-      if (entry.manifestId && chatId) {
-        try { await tg('deleteMessage', { chat_id: chatId, message_id: entry.manifestId }); } catch (e) {}
-      }
-      db.files = db.files.filter(f => f.id !== id);
-      saveDb();
-      return json(res, 200, { ok: true, removed: id });
+      await deleteThemeEntry(entry);
+      return json(res, 200, { ok: true, removed: entry.id });
     }
 
     /* assets extraídos → servidos direto do Telegram */
