@@ -677,9 +677,13 @@ export class TwitchBotService extends EventEmitter {
       this.emit('message', msgObj);
       console.log(`[alive-bot #${channelName}] Msg de @${userLogin} (isSelf=${isSelf}, isEcho=${isEcho}): ${pm[3]}`);
 
-      // Executa os comandos no canal se for comando iniciado com ! e não for eco do bot
+      // Executa os comandos no canal se for comando iniciado com ! ou menção @bot e não for eco do bot
       const rawText = String(msgObj.text || '').trim();
-      if (!msgObj.isEcho && rawText.startsWith('!') && rawText.length <= 500) {
+      const botNick = (this.nick || 'alivebot1').toLowerCase();
+      const mentionRe = new RegExp(`(^|\\s)@(?:${botNick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}|alivebot1?)\\b`, 'i');
+      const isMention = mentionRe.test(rawText);
+      if (!msgObj.isEcho && rawText.length <= 500 && (rawText.startsWith('!') || isMention)) {
+        msgObj.botNick = botNick;
         const entry = this._getOrCreateRunner(channelName);
         loadState(channelName).then(async (s) => {
           entry.shim.state = s;

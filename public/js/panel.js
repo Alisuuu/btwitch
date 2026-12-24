@@ -1530,6 +1530,17 @@ $('#btnToggleMusicQueue')?.addEventListener('click', () => {
   toast(next ? 'Fila de músicas ativada.' : 'Fila de músicas desativada (sem avisos no chat).');
 });
 
+$('#cfgMusicQueueEnabled')?.addEventListener('change', (e) => {
+  const next = !!e.target.checked;
+  store.update((s) => {
+    s.config.musicQueueEnabled = next;
+    pushLog(s, 'config', next ? 'Fila de músicas ativada' : 'Fila de músicas desativada no chat');
+  });
+  store.flush();
+  updateMusicQueueToggleUI(store.state);
+  toast(next ? 'Fila de músicas ativada.' : 'Fila de músicas desativada (sem avisos no chat).');
+});
+
 $('#btnShuffle').addEventListener('click', () => {
   if (store.state.queue.length < 2) return toast('Fila insuficiente para sortear.');
   store.update((s) => {

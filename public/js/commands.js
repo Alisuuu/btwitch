@@ -530,6 +530,43 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
   }
 
   async function cmdQueue(args, msg) {
+    const sub = (args && args[0] ? String(args[0]).toLowerCase() : '');
+    if (sub === 'off' || sub === 'desativar' || sub === 'desligar' || sub === 'disable') {
+      if (!canUserRun('mod', msg)) {
+        return send(L(
+          `@${msg.displayName}, apenas moderadores podem desativar a fila.`,
+          `@${msg.displayName}, only moderators can disable the queue.`,
+          `@${msg.displayName}, solo moderadores pueden desactivar la cola.`
+        ));
+      }
+      store.update((st) => {
+        st.config.musicQueueEnabled = false;
+        pushLog(st, 'config', `${msg.displayName} desativou a fila de músicas no chat`);
+      });
+      return send(L(
+        `@${msg.displayName}, fila de músicas desativada no chat.`,
+        `@${msg.displayName}, music queue disabled in chat.`,
+        `@${msg.displayName}, cola de música desactivada en el chat.`
+      ));
+    }
+    if (sub === 'on' || sub === 'ativar' || sub === 'ligar' || sub === 'enable') {
+      if (!canUserRun('mod', msg)) {
+        return send(L(
+          `@${msg.displayName}, apenas moderadores podem ativar a fila.`,
+          `@${msg.displayName}, only moderators can enable the queue.`,
+          `@${msg.displayName}, solo moderadores pueden activar la cola.`
+        ));
+      }
+      store.update((st) => {
+        st.config.musicQueueEnabled = true;
+        pushLog(st, 'config', `${msg.displayName} ativou a fila de músicas no chat`);
+      });
+      return send(L(
+        `@${msg.displayName}, fila de músicas ativada no chat!`,
+        `@${msg.displayName}, music queue enabled in chat!`,
+        `@${msg.displayName}, ¡cola de música activada en el chat!`
+      ));
+    }
     const s = store.state;
     if (!s.queue.length) {
       return send(L(
@@ -1401,9 +1438,15 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
   const ALIASES = aliasMap();
 
   return async function run(msg) {
-    const text = String(msg.text || '').trim();
-    if (!text.startsWith('!') || text.length > 500) return;
+    let text = String(msg.text || '').trim();
+    if (!text || text.length > 500) return;
     if (msg.isEcho) return;
+
+    const botNick = String(msg.botNick || store.state?.config?.botNick || 'alivebot1').toLowerCase();
+    const escapedNick = botNick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const mentionRe = new RegExp(`(^|\\s)@(?:${escapedNick}|alivebot1?)\\b[:,]?`, 'ig');
+    const isMention = mentionRe.test(text);
+    if (!text.startsWith('!') && !isMention) return;
 
     // Deduplicação de mensagens Twitch pelo messageId
     if (msg.messageId) {
@@ -1415,14 +1458,32 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
       }
     }
 
+    if (isMention && !text.startsWith('!')) {
+      const cleaned = text.replace(mentionRe, ' ').replace(/\s+/g, ' ').trim();
+      if (cleaned.startsWith('!')) {
+        text = cleaned;
+      } else {
+        if (store.state?.config?.commands?.ia === 0) return;
+        if (store.state?.config?.ai?.enabled === false) return;
+        const promptArgs = cleaned ? cleaned.split(/\s+/) : [];
+        try {
+          await cmdIa(promptArgs, msg);
+        } catch (e) {
+          console.error('[alive] menção @bot:', e);
+        }
+        return;
+      }
+    }
+
     const [rawName, ...args] = text.slice(1).split(/\s+/);
     const name = (rawName || '').toLowerCase();
     if (!name) return;
 
     const meta = ALIASES.get(name);
     if (meta) {
+      const isQueueToggle = meta.id === 'queue' && /^(on|off|ativar|desativar|ligar|desligar|enable|disable)$/i.test(args[0] || '');
       if (store.state.config.commands && store.state.config.commands[meta.id] === 0) return; // desligado explicitamente
-      if (store.state.config.musicQueueEnabled === false && MUSIC_CMD_IDS.has(meta.id)) return; // fila de música desativada: ignora em silêncio
+      if (store.state.config.musicQueueEnabled === false && MUSIC_CMD_IDS.has(meta.id) && !isQueueToggle) return; // fila de música desativada: ignora em silêncio
       const perm = store.state.config.cmdPermissions?.[meta.id] || meta.who || 'all';
       if (!canUserRun(perm, msg)) return;                // sem permissão: ignora em silêncio
       try {
