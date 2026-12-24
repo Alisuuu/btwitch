@@ -1125,6 +1125,8 @@ function findAsset(entry, rel) {
 const STORE_API_EXACT = new Set([
   '/api/proxy-image',
   '/api/tmdb/images',
+  '/api/omarchy/themes',
+  '/api/omarchy/images',
   '/api/status',
   '/api/discover',
   '/api/send',
