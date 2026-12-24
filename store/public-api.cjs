@@ -232,6 +232,17 @@ function sanitizeThemeItem(entry, opts) {
     };
   });
 
+  const chatTicker = t.chat_ticker ? {
+    enabled: t.chat_ticker.enabled !== false,
+    format: t.chat_ticker.format || 'json',
+    file: t.chat_ticker.file || '',
+    fileUrl: t.chat_ticker.file ? assetUrl(t.chat_ticker.file) : null,
+    customBgFile: t.chat_ticker.custom_bg_file || '',
+    customBgUrl: t.chat_ticker.custom_bg_file ? assetUrl(t.chat_ticker.custom_bg_file) : null,
+    content: t.chat_ticker.content || '',
+    name: t.chat_ticker.name || ''
+  } : null;
+
   return {
     id: entry.id,
     themeId: t.themeId || null,
@@ -241,6 +252,7 @@ function sanitizeThemeItem(entry, opts) {
     version: t.version || '1.0',
     category: isAvatar ? 'liveavatar' : 'theme',
     hasLiveAvatar: isAvatar,
+    hasChatTicker: !!(t.hasChatTicker || (chatTicker && chatTicker.enabled)),
     targetProfile: t.target_profile || '',
     size: entry.size || 0,
     uploadedAt: entry.uploadedAt || null,
@@ -255,6 +267,7 @@ function sanitizeThemeItem(entry, opts) {
     viewport: t.viewport || null,
     widgets,
     liveAvatar,
+    chatTicker,
     assets
   };
 }

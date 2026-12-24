@@ -35,6 +35,9 @@
     if (isLiveAvatar) {
       includes.push('Live Avatar (2D voice-reactive)');
     }
+    if (t.chat_ticker && t.chat_ticker.enabled !== false) {
+      includes.push('Chat Flutuante (' + String(t.chat_ticker.format || 'custom').toUpperCase() + ')');
+    }
     includes.push(widgets.length + ' widget(s): ' +
       (widgets.length ? widgets.map(function (w) { return w.name; }).join(', ') : 'nenhum'));
     if (t.frame && t.frame.enabled) {

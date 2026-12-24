@@ -774,6 +774,44 @@
         }
       }
 
+      // 3b. Recorte opcional do Chat Flutuante (chat_ticker_bg.png)
+      let chatTickerCfg = null;
+      const cropMode = STATE.chatCropMode || 'center';
+      if (cropMode !== 'none' && STATE.activeBackdropUrl) {
+        try {
+          const img = await loadImageCors(proxyThumb(STATE.activeBackdropUrl, 'w780'));
+          if (img) {
+            const cw = 420, ch = 84;
+            const c = document.createElement('canvas');
+            c.width = cw; c.height = ch;
+            const ctx = c.getContext('2d');
+            ctx.save();
+            ctx.beginPath();
+            const r = 42;
+            ctx.moveTo(r, 0); ctx.lineTo(cw - r, 0); ctx.quadraticCurveTo(cw, 0, cw, r);
+            ctx.lineTo(cw, ch - r); ctx.quadraticCurveTo(cw, ch, cw - r, ch);
+            ctx.lineTo(r, ch); ctx.quadraticCurveTo(0, ch, 0, ch - r);
+            ctx.lineTo(0, r); ctx.quadraticCurveTo(0, 0, r, 0); ctx.closePath();
+            ctx.clip();
+            const srcH = Math.max(1, img.width * (ch / cw));
+            const maxSy = Math.max(0, img.height - srcH);
+            const sy = cropMode === 'top' ? 0 : (cropMode === 'bottom' ? maxSy : maxSy * 0.5);
+            ctx.drawImage(img, 0, sy, img.width, srcH, 0, 0, cw, ch);
+            const grad = ctx.createLinearGradient(0, 0, cw, 0);
+            grad.addColorStop(0, 'rgba(12,10,24,0.82)');
+            grad.addColorStop(1, 'rgba(12,10,24,0.58)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, cw, ch);
+            ctx.restore();
+            const chatBlob = await new Promise(res => c.toBlob(res, 'image/png'));
+            if (chatBlob) {
+              zip.file('chat_ticker_bg.png', chatBlob);
+              chatTickerCfg = { enabled: true, format: 'image', custom_bg_file: 'chat_ticker_bg.png', name: `${p.name} Chat` };
+            }
+          }
+        } catch (_) {}
+      }
+
       // 4. Viewport e Widgets
       let viewport = {};
       const widgets = [];
@@ -887,7 +925,8 @@
           enabled: false, file: '', fit_mode: 'stretch', glow: false, opacity: 1.0
         },
         viewport: viewport,
-        widgets: widgets
+        widgets: widgets,
+        ...(chatTickerCfg ? { chat_ticker: chatTickerCfg } : {})
       };
 
       zip.file('theme.json', JSON.stringify(themeJson, null, 2));
@@ -981,6 +1020,42 @@
     `).join('');
 
     standbyRow.innerHTML = sameBtn + listHtml + (isLoading ? `<span class="seg-loading-pill">${t('modal_loading_opts')}</span>` : '') + noneBtn;
+
+    if (STATE.chatCropMode === undefined) STATE.chatCropMode = 'center';
+
+    const existingChatGroup = document.getElementById('segChatCropGroup');
+    if (!existingChatGroup && standbyGroup.parentNode) {
+      const chatGroup = document.createElement('div');
+      chatGroup.id = 'segChatCropGroup';
+      chatGroup.className = standbyGroup.className;
+      chatGroup.style.display = 'flex';
+      chatGroup.innerHTML = `
+        <div class="seg-group-head">
+          <span class="seg-group-title">Chat Flutuante (Recorte TMDB)</span>
+        </div>
+        <div class="seg-row" id="modalChatCropRow"></div>
+      `;
+      standbyGroup.parentNode.insertBefore(chatGroup, standbyGroup.nextSibling);
+    }
+    const chatRow = document.getElementById('modalChatCropRow');
+    if (chatRow) {
+      const opts = [
+        { id: 'top', label: 'Cortar Topo' },
+        { id: 'center', label: 'Cortar Centro' },
+        { id: 'bottom', label: 'Cortar Base' },
+        { id: 'none', label: 'Sem Chat' }
+      ];
+      chatRow.innerHTML = opts.map(o =>
+        `<button type="button" class="standby-pick-btn ${STATE.chatCropMode === o.id ? 'active' : ''}" data-chat-crop="${o.id}">${o.label}</button>`
+      ).join('');
+      chatRow.querySelectorAll('[data-chat-crop]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          chatRow.querySelectorAll('[data-chat-crop]').forEach(x => x.classList.remove('active'));
+          btn.classList.add('active');
+          STATE.chatCropMode = btn.dataset.chatCrop;
+        });
+      });
+    }
 
     standbyRow.querySelectorAll('.standby-pick-btn, .backdrop-pick').forEach(item => {
       item.addEventListener('click', () => {
