@@ -118,14 +118,38 @@
       });
     }
 
-    return {
+    const pal = p.omarchyPalette || null;
+    const frameCfg = pal
+      ? { enabled: true, border_color: pal.accent || '#ffffff', border_width: 3, corner_radius: 24, glow: true }
+      : { enabled: false, border_color: '#ffffff' };
+    const chatTickerCfg = pal ? {
+      enabled: true,
+      format: 'json',
+      name: p.name,
+      content: JSON.stringify({
+        style: 'gradient',
+        fillColor: pal.bg || '#14161D',
+        fillOpacity: 94,
+        gradientEnabled: true,
+        gradientColor2: pal.dark_bg || pal.bg || '#0B0D12',
+        borderWidthDp: 1.6,
+        borderColor: pal.accent || '#A78BFA',
+        cornerRadiusDp: 20,
+        glowEnabled: true,
+        textColor: pal.fg || '#ECEFF2',
+        showAvatar: true,
+        showUsername: true
+      })
+    } : undefined;
+
+    const info = {
       themeId: String(p.animeId || p.id),
       name: p.name,
-      author: 'Alive Studio',
+      author: p.author || 'Alive Studio',
       version: '1.0',
       widgetCount: widgets.length,
       target_profile: 'custom',
-      frame: { enabled: false, border_color: '#ffffff' },
+      frame: frameCfg,
       viewport: viewport,
       standby: {
         enabled: STATE.standbyEnabled,
@@ -136,6 +160,8 @@
       },
       widgets: widgets
     };
+    if (chatTickerCfg) info.chat_ticker = chatTickerCfg;
+    return info;
   }
 
   /* ---------------- Filtro exclusivo de Animes e Desenhos (Gênero 16: Animação) ---------------- */
@@ -323,7 +349,7 @@
   /* ---------------- Helpers de Proxy de Imagem ---------------- */
   function getProxiedImageUrl(url) {
     if (!url) return '';
-    if (url.startsWith('https://image.tmdb.org/') || url.startsWith('http://image.tmdb.org/')) {
+    if (url.startsWith('https://image.tmdb.org/') || url.startsWith('http://image.tmdb.org/') || url.startsWith('https://raw.githubusercontent.com/')) {
       return '/api/proxy-image?url=' + encodeURIComponent(url);
     }
     return url;
@@ -1256,7 +1282,25 @@
     updateModalArtPreview();
 
     // Carrega acervo completo assincronamente e atualiza seletores
-    const { logos, backdrops } = await fetchLogosAndBackdrops(p.mediaType, p.animeId);
+    let logos = [];
+    let backdrops = [];
+    if (p.isOmarchy && p.omarchyRepo) {
+      try {
+        const res = await fetch('/api/omarchy/images?repo=' + encodeURIComponent(p.omarchyRepo));
+        if (res.ok) {
+          const om = await res.json();
+          backdrops = Array.isArray(om.backdrops) ? om.backdrops : [];
+          if (om.palette) {
+            p.omarchyPalette = om.palette;
+            p.themeInfo = createAnimeThemeInfo(p, STATE.device, STATE.bannerPosition, STATE.includeLogo);
+          }
+        }
+      } catch (e) {}
+    } else {
+      const imgs = await fetchLogosAndBackdrops(p.mediaType, p.animeId);
+      logos = imgs.logos || [];
+      backdrops = imgs.backdrops || [];
+    }
     if (STATE.activeProduct !== p) return; // Modal foi fechado ou trocado
 
     if (backdrops && backdrops.length) {
@@ -1364,12 +1408,68 @@
     else setTimeout(run, 350);
   }
 
+  async function fetchOmarchyProducts() {
+    try {
+      const res = await fetch('/api/omarchy/themes');
+      if (!res.ok) return [];
+      const data = await res.json();
+      const list = Array.isArray(data.items) ? data.items : [];
+      const products = await Promise.all(list.slice(0, 12).map(async function (item) {
+        let firstImg = null;
+        let pal = null;
+        try {
+          const r2 = await fetch('/api/omarchy/images?repo=' + encodeURIComponent(item.repo));
+          if (r2.ok) {
+            const d2 = await r2.json();
+            if (d2.backdrops && d2.backdrops.length) firstImg = d2.backdrops[0];
+            if (d2.palette) pal = d2.palette;
+          }
+        } catch (e) {}
+        if (!firstImg) return null;
+        const p = {
+          id: 'omarchy-' + item.repo.replace(/[^a-z0-9]/gi, '-').toLowerCase(),
+          animeId: item.repo,
+          name: item.name + ' (Omarchy)',
+          author: item.author || 'Omarchy',
+          tagline: 'Omarchy · Escolha wallpapers, corte e dispositivo',
+          description: 'Tema Omarchy (' + item.repo + '). Escolha entre todos os wallpapers originais, defina o corte para Celular ou Tablet/iPad e baixe com cores do colors.toml.',
+          category: 'tema',
+          price: 0,
+          badge: 'new',
+          size: '2 MB',
+          version: '1.0',
+          image: firstImg,
+          backdropUrl: firstImg,
+          isAnime: true,
+          isOmarchy: true,
+          omarchyRepo: item.repo,
+          omarchyPalette: pal,
+          includes: [
+            'Todos os wallpapers originais para escolher e cortar',
+            'Chat flutuante com as cores exatas de colors.toml',
+            'Compatível com Celular e Tablet/iPad',
+            'Standby e moldura incluídos'
+          ]
+        };
+        p.themeInfo = createAnimeThemeInfo(p, 'celular', 'bottom');
+        return p;
+      }));
+      return products.filter(Boolean);
+    } catch (e) {
+      return [];
+    }
+  }
+
   async function loadMoreCatalog() {
-    const discoverItems = await fetchDiscoverList().catch(function () { return []; });
+    const [discoverItems, omarchyItems] = await Promise.all([
+      fetchDiscoverList().catch(function () { return []; }),
+      fetchOmarchyProducts().catch(function () { return []; }),
+    ]);
     discoverDone = true;
-    if (!discoverItems.length) return;
+    if (!discoverItems.length && !omarchyItems.length) return;
 
     const merged = (CACHED_PRESETS || []).slice();
+    for (const op of omarchyItems) appendUnique(merged, op);
     for (const item of discoverItems) appendUnique(merged, toProduct(item));
     if (!merged.length) return;
 

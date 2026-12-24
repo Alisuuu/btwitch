@@ -1,8 +1,8 @@
 {
   "token": "",
-  "chatId": "",
+  "chatId": "-1003965655311",
   "_nota": "chatId vazio = o servidor captura o ID do grupo sozinho assim que você mandar /start (ou qualquer comando) para @Alive1_Bot dentro do grupo. Depois ele é gravado aqui automaticamente.",
-  "updateOffset": 0,
+  "updateOffset": 498326874,
   "publicUrl": "",
   "notify": true,
   "allowAnyMember": false,

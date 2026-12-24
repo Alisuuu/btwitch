@@ -1,6 +1,1068 @@
 {
   "files": [
     {
+      "id": "fmx4ynqirb",
+      "name": "publish_yu_yu_hakusho__celular__1795471922727.zip",
+      "kind": "theme",
+      "size": 1080896,
+      "fileId": "BQACAgEAAyEFAATsXxkPAAPkaw8AAf1s9eNkjOZ8ilgweLHvH7aZAAJfCQACiRJ4RHWbHjb7L_MqPQQ",
+      "ownedZip": false,
+      "mime": "application/zip",
+      "messageId": 228,
+      "manifestId": 270,
+      "uploadedAt": "2026-12-01T17:19:19.163Z",
+      "theme": {
+        "themeId": "629c7bee-7946-431b-a16e-d3dd1c6c4062",
+        "name": "Yu Yu Hakusho (Celular)",
+        "description": "Overlay completo criado no Alive. Yu Yu Hakusho.",
+        "author": "Alive Studio",
+        "version": "1.0",
+        "preview_image": "widget_1_banner.png",
+        "target_profile": "custom",
+        "standby": {
+          "enabled": true,
+          "type": "video",
+          "file": "standby.mp4",
+          "title": "Aguarde um momento",
+          "subtitle": ""
+        },
+        "background": {
+          "enabled": false,
+          "file": ""
+        },
+        "frame": {
+          "enabled": false,
+          "file": "",
+          "border_color": "#00E5FF",
+          "border_width": 3
+        },
+        "viewport": {
+          "locked": true,
+          "offset_x": 0,
+          "offset_y": -0.1,
+          "scale_x": 1,
+          "scale_y": 0.8
+        },
+        "widgets": [
+          {
+            "name": "Banner Base Celular",
+            "type": "image",
+            "file": "widget_1_banner.png",
+            "width": 1920,
+            "height": 216,
+            "x": 0.5,
+            "y": 0.9,
+            "scale": 1,
+            "opacity": 1,
+            "avatar_idle_file": "",
+            "avatar_talking_file": "",
+            "avatar_blink_file": "",
+            "avatar_expr1_name": "",
+            "avatar_expr1_file": "",
+            "avatar_expr2_name": "",
+            "avatar_expr2_file": "",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": ""
+          },
+          {
+            "name": "Fila de Músicas",
+            "type": "musicqueue",
+            "file": "",
+            "width": 640,
+            "height": 180,
+            "x": 0.16666669,
+            "y": 0.9166666,
+            "scale": 1,
+            "opacity": 1,
+            "avatar_idle_file": "",
+            "avatar_talking_file": "",
+            "avatar_blink_file": "",
+            "avatar_expr1_name": "",
+            "avatar_expr1_file": "",
+            "avatar_expr2_name": "",
+            "avatar_expr2_file": "",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": ""
+          },
+          {
+            "name": "Logo",
+            "type": "image",
+            "file": "widget_3_logo.png",
+            "width": 625,
+            "height": 640,
+            "x": 0.10292492,
+            "y": 0.70789355,
+            "scale": 0.5637166,
+            "opacity": 1,
+            "avatar_idle_file": "",
+            "avatar_talking_file": "",
+            "avatar_blink_file": "",
+            "avatar_expr1_name": "",
+            "avatar_expr1_file": "",
+            "avatar_expr2_name": "",
+            "avatar_expr2_file": "",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": ""
+          }
+        ],
+        "hasLiveAvatar": false,
+        "widgetCount": 3
+      },
+      "assets": {
+        "standby.mp4": {
+          "fileId": "CgACAgEAAyEGAATsXxkPAAIBEGsPAZAxHyBoQTnD-Ns7JHZAuj25AAJ8CQACiRJ4RAp2AnJSCR_mPQQ",
+          "size": 346859,
+          "mime": "video/mp4"
+        },
+        "widget_1_banner.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAIBEWsPAZXxdQ2Om52CxFJcnLGoCz4jAAJ9CQACiRJ4RPzjeZxjGYXTPQQ",
+          "size": 325114,
+          "mime": "image/png"
+        },
+        "widget_3_logo.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAIBEmsPAZcqJ1JrhUtYt3cmdCes8ntJAAJ-CQACiRJ4RMvR8ooufgRJPQQ",
+          "size": 418685,
+          "mime": "image/png"
+        }
+      },
+      "assetMessageIds": [
+        272,
+        273,
+        274
+      ],
+      "errors": []
+    },
+    {
+      "id": "fmx4yn7fia",
+      "name": "publish_chainsaw_man_1795741653446.zip",
+      "kind": "theme",
+      "size": 2760015,
+      "fileId": "BQACAgEAAyEFAATsXxkPAAPjaw8AAf0xEHOGbna1SAFpJXu7xpuyAAJeCQACiRJ4RNDu91e3Bxx_PQQ",
+      "ownedZip": false,
+      "mime": "application/zip",
+      "messageId": 227,
+      "manifestId": 259,
+      "uploadedAt": "2026-12-01T17:18:24.618Z",
+      "theme": {
+        "themeId": "d0150f14-b30d-4095-832d-fb1dfcb22a5c",
+        "name": "Chainsaw Man",
+        "description": "Criado no Alive Studio Composer (celular-bottom).",
+        "author": "Alisu",
+        "version": "1.0",
+        "preview_image": "widget_1_banner.png",
+        "target_profile": "custom",
+        "standby": {
+          "enabled": true,
+          "type": "image",
+          "file": "standby.png",
+          "title": "Aguarde um momento",
+          "subtitle": ""
+        },
+        "background": {
+          "enabled": false,
+          "file": ""
+        },
+        "frame": {
+          "enabled": false,
+          "file": "",
+          "border_color": "#ffffff",
+          "border_width": 3
+        },
+        "viewport": {
+          "locked": true,
+          "offset_x": 0,
+          "offset_y": -0.1,
+          "scale_x": 1,
+          "scale_y": 0.8
+        },
+        "widgets": [
+          {
+            "name": "Banner Principal",
+            "type": "image",
+            "file": "widget_1_banner.png",
+            "width": 1920,
+            "height": 216,
+            "x": 0.5,
+            "y": 0.9,
+            "scale": 1,
+            "opacity": 1,
+            "avatar_idle_file": "",
+            "avatar_talking_file": "",
+            "avatar_blink_file": "",
+            "avatar_expr1_name": "",
+            "avatar_expr1_file": "",
+            "avatar_expr2_name": "",
+            "avatar_expr2_file": "",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": ""
+          },
+          {
+            "name": "Fila de Músicas",
+            "type": "musicqueue",
+            "file": "",
+            "width": 640,
+            "height": 180,
+            "x": 0.17,
+            "y": 0.915,
+            "scale": 1,
+            "opacity": 1,
+            "avatar_idle_file": "",
+            "avatar_talking_file": "",
+            "avatar_blink_file": "",
+            "avatar_expr1_name": "",
+            "avatar_expr1_file": "",
+            "avatar_expr2_name": "",
+            "avatar_expr2_file": "",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": ""
+          },
+          {
+            "name": "Logo Oficial",
+            "type": "image",
+            "file": "widget_3_logo.png",
+            "width": 520,
+            "height": 260,
+            "x": 0.877,
+            "y": 0.098,
+            "scale": 0.65,
+            "opacity": 1,
+            "avatar_idle_file": "",
+            "avatar_talking_file": "",
+            "avatar_blink_file": "",
+            "avatar_expr1_name": "",
+            "avatar_expr1_file": "",
+            "avatar_expr2_name": "",
+            "avatar_expr2_file": "",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": ""
+          }
+        ],
+        "hasLiveAvatar": false,
+        "widgetCount": 3
+      },
+      "assets": {
+        "standby.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAIBBmsPAVNZkwylk4SD3kIeYphYI9RQAAJ1CQACiRJ4RH6kErDcjiPLPQQ",
+          "size": 2186372,
+          "mime": "image/png"
+        },
+        "widget_1_banner.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAIBC2sPAV-wlAWFS05nSpHbBhQWNe_UAAJ5CQACiRJ4RHaDUbUPP4xjPQQ",
+          "size": 583008,
+          "mime": "image/png"
+        },
+        "widget_3_logo.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAIBDGsPAWCALdP3EZov_eerRJUFQa6KAAJ6CQACiRJ4RI2gOhY1OeWsPQQ",
+          "size": 14912,
+          "mime": "image/png"
+        }
+      },
+      "assetMessageIds": [
+        262,
+        267,
+        268
+      ],
+      "errors": []
+    },
+    {
+      "id": "fmx4ylzrf9",
+      "name": "publish_bleach__celular__1795750391096.zip",
+      "kind": "theme",
+      "size": 859305,
+      "fileId": "BQACAgEAAyEFAATsXxkPAAPiaw8AAf2-kTNLLBodYxgXwj1PIx6HAAJdCQACiRJ4RKOZ0Vy9SSb5PQQ",
+      "ownedZip": false,
+      "mime": "application/zip",
+      "messageId": 226,
+      "manifestId": 243,
+      "uploadedAt": "2026-12-01T17:17:59.608Z",
+      "theme": {
+        "themeId": "db661c52-d40a-47fd-a6d4-6cb4cbf4574d",
+        "name": "Bleach (Celular)",
+        "description": "Overlay completo criado no Alive. Bleach.",
+        "author": "Alive Studio",
+        "version": "1.0",
+        "preview_image": "widget_1_banner.png",
+        "target_profile": "custom",
+        "standby": {
+          "enabled": true,
+          "type": "video",
+          "file": "standby.mp4",
+          "title": "Aguarde um momento",
+          "subtitle": ""
+        },
+        "background": {
+          "enabled": false,
+          "file": ""
+        },
+        "frame": {
+          "enabled": false,
+          "file": "",
+          "border_color": "#ffffff",
+          "border_width": 3
+        },
+        "viewport": {
+          "locked": true,
+          "offset_x": 0,
+          "offset_y": -0.1,
+          "scale_x": 1,
+          "scale_y": 0.8
+        },
+        "widgets": [
+          {
+            "name": "Banner Base Celular",
+            "type": "image",
+            "file": "widget_1_banner.png",
+            "width": 1920,
+            "height": 216,
+            "x": 0.5,
+            "y": 0.9,
+            "scale": 1,
+            "opacity": 1,
+            "avatar_idle_file": "",
+            "avatar_talking_file": "",
+            "avatar_blink_file": "",
+            "avatar_expr1_name": "",
+            "avatar_expr1_file": "",
+            "avatar_expr2_name": "",
+            "avatar_expr2_file": "",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": ""
+          },
+          {
+            "name": "Fila de Músicas",
+            "type": "musicqueue",
+            "file": "",
+            "width": 640,
+            "height": 180,
+            "x": 0.16666669,
+            "y": 0.9166666,
+            "scale": 1,
+            "opacity": 1,
+            "avatar_idle_file": "",
+            "avatar_talking_file": "",
+            "avatar_blink_file": "",
+            "avatar_expr1_name": "",
+            "avatar_expr1_file": "",
+            "avatar_expr2_name": "",
+            "avatar_expr2_file": "",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": ""
+          },
+          {
+            "name": "Logo",
+            "type": "image",
+            "file": "widget_3_logo.png",
+            "width": 625,
+            "height": 640,
+            "x": 0.10292492,
+            "y": 0.70789355,
+            "scale": 0.5637166,
+            "opacity": 1,
+            "avatar_idle_file": "",
+            "avatar_talking_file": "",
+            "avatar_blink_file": "",
+            "avatar_expr1_name": "",
+            "avatar_expr1_file": "",
+            "avatar_expr2_name": "",
+            "avatar_expr2_file": "",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": ""
+          }
+        ],
+        "hasLiveAvatar": false,
+        "widgetCount": 3
+      },
+      "assets": {
+        "standby.mp4": {
+          "fileId": "CgACAgEAAyEGAATsXxkPAAP4aw8BHAfIEjjApLmAdAoh_LKDql4AAmwJAAKJEnhEdFfXT01WfhQ9BA",
+          "size": 341348,
+          "mime": "video/mp4"
+        },
+        "widget_1_banner.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAP8aw8BRqFHNv3NJsIyL9Lc8cVDZAsAAm8JAAKJEnhEgFn5t1M51EU9BA",
+          "size": 397874,
+          "mime": "image/png"
+        },
+        "widget_3_logo.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAP-aw8BRyZKWpJkm9OczR3NoPTMnigAAnEJAAKJEnhEXhL5cpFuaXg9BA",
+          "size": 141858,
+          "mime": "image/png"
+        }
+      },
+      "assetMessageIds": [
+        248,
+        252,
+        254
+      ],
+      "errors": []
+    },
+    {
+      "id": "fmx4ylqqw8",
+      "name": "publish_black_clover__celular__1795750700338.zip",
+      "kind": "theme",
+      "size": 1190945,
+      "fileId": "BQACAgEAAyEFAATsXxkPAAPhaw8AAf22MoQK3GtNFW-Sz_jeqjLTAAJcCQACiRJ4RNd49kzkeI5NPQQ",
+      "ownedZip": false,
+      "mime": "application/zip",
+      "messageId": 225,
+      "manifestId": 230,
+      "uploadedAt": "2026-12-01T17:17:02.748Z",
+      "theme": {
+        "themeId": "bbd51bad-f321-4126-a306-8d16c3cf76b3",
+        "name": "Black Clover (Celular)",
+        "description": "Overlay completo criado no Alive. Black Clover.",
+        "author": "Alive Studio",
+        "version": "1.0",
+        "preview_image": "widget_1_banner.png",
+        "target_profile": "custom",
+        "standby": {
+          "enabled": true,
+          "type": "video",
+          "file": "standby.mp4",
+          "title": "Aguarde um momento",
+          "subtitle": ""
+        },
+        "background": {
+          "enabled": false,
+          "file": ""
+        },
+        "frame": {
+          "enabled": false,
+          "file": "",
+          "border_color": "#ffffff",
+          "border_width": 3
+        },
+        "viewport": {
+          "locked": true,
+          "offset_x": 0,
+          "offset_y": -0.1,
+          "scale_x": 1,
+          "scale_y": 0.8
+        },
+        "widgets": [
+          {
+            "name": "Banner Base Celular",
+            "type": "image",
+            "file": "widget_1_banner.png",
+            "width": 1920,
+            "height": 216,
+            "x": 0.5,
+            "y": 0.9,
+            "scale": 1,
+            "opacity": 1,
+            "avatar_idle_file": "",
+            "avatar_talking_file": "",
+            "avatar_blink_file": "",
+            "avatar_expr1_name": "",
+            "avatar_expr1_file": "",
+            "avatar_expr2_name": "",
+            "avatar_expr2_file": "",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": ""
+          },
+          {
+            "name": "Fila de Músicas",
+            "type": "musicqueue",
+            "file": "",
+            "width": 640,
+            "height": 180,
+            "x": 0.16666669,
+            "y": 0.9166666,
+            "scale": 1,
+            "opacity": 1,
+            "avatar_idle_file": "",
+            "avatar_talking_file": "",
+            "avatar_blink_file": "",
+            "avatar_expr1_name": "",
+            "avatar_expr1_file": "",
+            "avatar_expr2_name": "",
+            "avatar_expr2_file": "",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": ""
+          },
+          {
+            "name": "Logo",
+            "type": "image",
+            "file": "widget_3_logo.png",
+            "width": 625,
+            "height": 640,
+            "x": 0.10292492,
+            "y": 0.70789355,
+            "scale": 0.5637166,
+            "opacity": 1,
+            "avatar_idle_file": "",
+            "avatar_talking_file": "",
+            "avatar_blink_file": "",
+            "avatar_expr1_name": "",
+            "avatar_expr1_file": "",
+            "avatar_expr2_name": "",
+            "avatar_expr2_file": "",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": ""
+          }
+        ],
+        "hasLiveAvatar": false,
+        "widgetCount": 3
+      },
+      "assets": {
+        "standby.mp4": {
+          "fileId": "CgACAgEAAyEGAATsXxkPAAPoaw8BB_n03pyqHsyzLkKT593_2YsAAmEJAAKJEnhERYgX51rhvYA9BA",
+          "size": 285772,
+          "mime": "video/mp4"
+        },
+        "widget_1_banner.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPqaw8BCVE-JIMta0wuFLES3_HI2vsAAmMJAAKJEnhEaIv2NcDeJYI9BA",
+          "size": 718418,
+          "mime": "image/png"
+        },
+        "widget_3_logo.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPsaw8BDmFlUptkoK8shCfq6Z7JOPQAAmUJAAKJEnhErW9VC0hveMA9BA",
+          "size": 208962,
+          "mime": "image/png"
+        }
+      },
+      "assetMessageIds": [
+        232,
+        234,
+        236
+      ],
+      "errors": []
+    },
+    {
+      "id": "fmx4wtlxl7",
+      "name": "mecha_visor_live_avatar.zip",
+      "kind": "theme",
+      "size": 17679,
+      "fileId": "BQACAgEAAyEGAATsXxkPAAPYaw71VWzmahkqehVUHSxk51BYnTEAAkMJAAKJEnhEqnQPfQutT_M9BA",
+      "ownedZip": true,
+      "mime": "application/zip",
+      "messageId": 216,
+      "manifestId": 217,
+      "uploadedAt": "2026-12-01T16:27:41.128Z",
+      "theme": {
+        "themeId": "8d002716-8641-4c26-9c81-2bd7e0fb199e",
+        "name": "Mecha Visor Avatar",
+        "description": "Crimson and gold tactical mecha Live Avatar with voice grille.",
+        "author": "Alive Studio",
+        "version": "1.0",
+        "preview_image": "avatar_idle.png",
+        "target_profile": "custom",
+        "standby": null,
+        "background": null,
+        "frame": null,
+        "viewport": null,
+        "widgets": [
+          {
+            "name": "Mecha Visor Avatar",
+            "type": "liveavatar",
+            "file": "avatar_idle.png",
+            "width": 480,
+            "height": 480,
+            "x": 0.82,
+            "y": 0.72,
+            "scale": 1,
+            "opacity": 1,
+            "avatar_idle_file": "avatar_idle.png",
+            "avatar_talking_file": "avatar_talking.png",
+            "avatar_blink_file": "avatar_blink.png",
+            "avatar_expr1_name": "Happy",
+            "avatar_expr1_file": "avatar_expr1.png",
+            "avatar_expr2_name": "Cool",
+            "avatar_expr2_file": "avatar_expr2.png",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": "",
+            "avatar_sensitivity": 50,
+            "avatar_hold_time_ms": 180,
+            "avatar_blink_enabled": true,
+            "avatar_transitions_enabled": true,
+            "avatar_manual_priority": true
+          }
+        ],
+        "hasLiveAvatar": true,
+        "widgetCount": 1
+      },
+      "assets": {
+        "avatar_blink.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPaaw71ejboNKzog4-IlP5x_B24c24AAkQJAAKJEnhEcvBU70uFclE9BA",
+          "size": 3728,
+          "mime": "image/png"
+        },
+        "avatar_expr1.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPbaw71e2qTLuYVipvLzv3CwjdMtV0AAkUJAAKJEnhE0E6sV4xI6no9BA",
+          "size": 4323,
+          "mime": "image/png"
+        },
+        "avatar_expr2.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPcaw71fBYxUz2vOzbX7C7l0ZYBBVwAAkYJAAKJEnhEKd5v_5025s89BA",
+          "size": 4304,
+          "mime": "image/png"
+        },
+        "avatar_idle.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPdaw71fIsRNPF0vwgRvslQU6UPsxQAAkcJAAKJEnhEXXBmHh0NJO89BA",
+          "size": 4029,
+          "mime": "image/png"
+        },
+        "avatar_talking.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPeaw71fSNNCSUUj1cKL3j-geocqigAAkgJAAKJEnhEZBmIB8c_wwg9BA",
+          "size": 4145,
+          "mime": "image/png"
+        }
+      },
+      "assetMessageIds": [
+        218,
+        219,
+        220,
+        221,
+        222
+      ],
+      "errors": []
+    },
+    {
+      "id": "fmx4wta5p6",
+      "name": "ghost_flame_live_avatar.zip",
+      "kind": "theme",
+      "size": 15245,
+      "fileId": "BQACAgEAAyEGAATsXxkPAAPPaw71RbOs0sq3qzUcoZtoOrbgs8oAAjwJAAKJEnhE71SJ2ddQ9Rc9BA",
+      "ownedZip": true,
+      "mime": "application/zip",
+      "messageId": 207,
+      "manifestId": 208,
+      "uploadedAt": "2026-12-01T16:26:57.246Z",
+      "theme": {
+        "themeId": "07d9975d-ee96-4e30-bcb4-ed936f2581b5",
+        "name": "Ghost Flame Avatar",
+        "description": "Glowing ice-blue ghost 2D Live Avatar with blink and expressions.",
+        "author": "Alive Studio",
+        "version": "1.0",
+        "preview_image": "avatar_idle.png",
+        "target_profile": "custom",
+        "standby": null,
+        "background": null,
+        "frame": null,
+        "viewport": null,
+        "widgets": [
+          {
+            "name": "Ghost Flame Avatar",
+            "type": "liveavatar",
+            "file": "avatar_idle.png",
+            "width": 480,
+            "height": 480,
+            "x": 0.82,
+            "y": 0.72,
+            "scale": 1,
+            "opacity": 1,
+            "avatar_idle_file": "avatar_idle.png",
+            "avatar_talking_file": "avatar_talking.png",
+            "avatar_blink_file": "avatar_blink.png",
+            "avatar_expr1_name": "Happy",
+            "avatar_expr1_file": "avatar_expr1.png",
+            "avatar_expr2_name": "Cool",
+            "avatar_expr2_file": "avatar_expr2.png",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": "",
+            "avatar_sensitivity": 50,
+            "avatar_hold_time_ms": 180,
+            "avatar_blink_enabled": true,
+            "avatar_transitions_enabled": true,
+            "avatar_manual_priority": true
+          }
+        ],
+        "hasLiveAvatar": true,
+        "widgetCount": 1
+      },
+      "assets": {
+        "avatar_blink.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPRaw71Si5ensN0-7uLtj4JYkplOasAAj0JAAKJEnhE-02iQqfQLD49BA",
+          "size": 3533,
+          "mime": "image/png"
+        },
+        "avatar_expr1.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPSaw71TCO4ucRQN2IhFFajqRTTZXYAAj4JAAKJEnhELWvH_o0zHVU9BA",
+          "size": 3873,
+          "mime": "image/png"
+        },
+        "avatar_expr2.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPTaw71TO2iWj5wTMIoS7ymNL9UNC4AAj8JAAKJEnhEkxYOuPS-ZVY9BA",
+          "size": 3639,
+          "mime": "image/png"
+        },
+        "avatar_idle.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPUaw71TRBjhPjf0ieQJULZ-nu3PZ0AAkAJAAKJEnhEScxT6Laf47M9BA",
+          "size": 3863,
+          "mime": "image/png"
+        },
+        "avatar_talking.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPVaw71UQcWeJp9cLCCnUoKKRPFyD8AAkEJAAKJEnhEwccobQU4Jgc9BA",
+          "size": 4156,
+          "mime": "image/png"
+        }
+      },
+      "assetMessageIds": [
+        209,
+        210,
+        211,
+        212,
+        213
+      ],
+      "errors": []
+    },
+    {
+      "id": "fmx4wt2kw5",
+      "name": "neko_hoodie_live_avatar.zip",
+      "kind": "theme",
+      "size": 30265,
+      "fileId": "BQACAgEAAyEGAATsXxkPAAPGaw71PCOe7E7b2CJMVxabEQx-7t0AAjUJAAKJEnhE3Cpb0VMn5bw9BA",
+      "ownedZip": true,
+      "mime": "application/zip",
+      "messageId": 198,
+      "manifestId": 199,
+      "uploadedAt": "2026-12-01T16:26:42.774Z",
+      "theme": {
+        "themeId": "850b244e-4b86-45c2-a3c1-de60b5460dee",
+        "name": "Neko Hoodie Avatar",
+        "description": "Cozy cat-hoodie 2D Live Avatar with blink and expressions.",
+        "author": "Alive Studio",
+        "version": "1.0",
+        "preview_image": "avatar_idle.png",
+        "target_profile": "custom",
+        "standby": null,
+        "background": null,
+        "frame": null,
+        "viewport": null,
+        "widgets": [
+          {
+            "name": "Neko Hoodie Avatar",
+            "type": "liveavatar",
+            "file": "avatar_idle.png",
+            "width": 480,
+            "height": 480,
+            "x": 0.82,
+            "y": 0.72,
+            "scale": 1,
+            "opacity": 1,
+            "avatar_idle_file": "avatar_idle.png",
+            "avatar_talking_file": "avatar_talking.png",
+            "avatar_blink_file": "avatar_blink.png",
+            "avatar_expr1_name": "Happy",
+            "avatar_expr1_file": "avatar_expr1.png",
+            "avatar_expr2_name": "Cool",
+            "avatar_expr2_file": "avatar_expr2.png",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": "",
+            "avatar_sensitivity": 50,
+            "avatar_hold_time_ms": 180,
+            "avatar_blink_enabled": true,
+            "avatar_transitions_enabled": true,
+            "avatar_manual_priority": true
+          }
+        ],
+        "hasLiveAvatar": true,
+        "widgetCount": 1
+      },
+      "assets": {
+        "avatar_blink.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPIaw71PUEySNqesc3bNvQD7J8Jte4AAjYJAAKJEnhEBmk57wciNbI9BA",
+          "size": 6096,
+          "mime": "image/png"
+        },
+        "avatar_expr1.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPJaw71Pt-4AnUdtludHAAB6bU5fuZJAAI3CQACiRJ4RFEWegZYLQVPPQQ",
+          "size": 6264,
+          "mime": "image/png"
+        },
+        "avatar_expr2.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPKaw71PrtETPAD6RgdwYrJRY_LbZMAAjgJAAKJEnhEBkOtmK6rO5g9BA",
+          "size": 6266,
+          "mime": "image/png"
+        },
+        "avatar_idle.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPLaw71QkXYF1o4ARMU-3VkqCIPQfMAAjkJAAKJEnhEZAltNozXHqg9BA",
+          "size": 6411,
+          "mime": "image/png"
+        },
+        "avatar_talking.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPMaw71QhPfAnb7dbif8-jPxjFwZj4AAjoJAAKJEnhE70t42Q2q0MY9BA",
+          "size": 6514,
+          "mime": "image/png"
+        }
+      },
+      "assetMessageIds": [
+        200,
+        201,
+        202,
+        203,
+        204
+      ],
+      "errors": []
+    },
+    {
+      "id": "fmx4wpn6h4",
+      "name": "pixel_bot_live_avatar.zip",
+      "kind": "theme",
+      "size": 13280,
+      "fileId": "BQACAgEAAyEGAATsXxkPAAO9aw70nFR9_DOCwZVShxwP_I8QJmgAAisJAAKJEnhEYxD3t_8v9lo9BA",
+      "ownedZip": true,
+      "mime": "application/zip",
+      "messageId": 189,
+      "manifestId": 190,
+      "uploadedAt": "2026-12-01T16:24:03.641Z",
+      "theme": {
+        "themeId": "fd5d33b5-328c-4391-a4d5-1014c4b81d6c",
+        "name": "Pixel Bot Avatar",
+        "description": "Retro CRT robot Live Avatar with equalizer mouth and expressions.",
+        "author": "Alive Studio",
+        "version": "1.0",
+        "preview_image": "avatar_idle.png",
+        "target_profile": "custom",
+        "standby": null,
+        "background": null,
+        "frame": null,
+        "viewport": null,
+        "widgets": [
+          {
+            "name": "Pixel Bot Avatar",
+            "type": "liveavatar",
+            "file": "avatar_idle.png",
+            "width": 480,
+            "height": 480,
+            "x": 0.82,
+            "y": 0.72,
+            "scale": 1,
+            "opacity": 1,
+            "avatar_idle_file": "avatar_idle.png",
+            "avatar_talking_file": "avatar_talking.png",
+            "avatar_blink_file": "avatar_blink.png",
+            "avatar_expr1_name": "Happy",
+            "avatar_expr1_file": "avatar_expr1.png",
+            "avatar_expr2_name": "Cool",
+            "avatar_expr2_file": "avatar_expr2.png",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": "",
+            "avatar_sensitivity": 50,
+            "avatar_hold_time_ms": 180,
+            "avatar_blink_enabled": true,
+            "avatar_transitions_enabled": true,
+            "avatar_manual_priority": true
+          }
+        ],
+        "hasLiveAvatar": true,
+        "widgetCount": 1
+      },
+      "assets": {
+        "avatar_blink.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAO_aw70oPYWGmwNT94Q0Xplg4ESJUwAAiwJAAKJEnhE3y-hvthKHEQ9BA",
+          "size": 3324,
+          "mime": "image/png"
+        },
+        "avatar_expr1.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPAaw70oRGvs5rJbZn-2hh1YiqjbpgAAi0JAAKJEnhELTWC8hSPmmI9BA",
+          "size": 3792,
+          "mime": "image/png"
+        },
+        "avatar_expr2.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPBaw70omwLyd3q-OGClGGD0jakGo4AAi4JAAKJEnhEtYxKsD84RAs9BA",
+          "size": 3679,
+          "mime": "image/png"
+        },
+        "avatar_idle.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPCaw70o3WQLN3fmRA3FnabuRZKhSUAAi8JAAKJEnhECdWOGiV3nZA9BA",
+          "size": 3469,
+          "mime": "image/png"
+        },
+        "avatar_talking.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAPDaw70o8qg83HFVI0N9NDv41di6lQAAjAJAAKJEnhEmtPhRLtD1V89BA",
+          "size": 3537,
+          "mime": "image/png"
+        }
+      },
+      "assetMessageIds": [
+        191,
+        192,
+        193,
+        194,
+        195
+      ],
+      "errors": []
+    },
+    {
+      "id": "fmx4wnrx72",
+      "name": "shadow_slime_live_avatar.zip",
+      "kind": "theme",
+      "size": 21577,
+      "fileId": "BQACAgEAAyEGAATsXxkPAAOpaw70RXJUmGMqcbiq5Lun_PWfcj4AAhsJAAKJEnhE7MnhIPm3TH09BA",
+      "ownedZip": true,
+      "mime": "application/zip",
+      "messageId": 169,
+      "manifestId": 170,
+      "uploadedAt": "2026-12-01T16:22:38.332Z",
+      "theme": {
+        "themeId": "f5a4a3eb-ab21-4def-b07a-95def7de6453",
+        "name": "Shadow Slime Avatar",
+        "description": "Cute purple gamer slime Live Avatar with blink and expressions.",
+        "author": "Alive Studio",
+        "version": "1.0",
+        "preview_image": "avatar_idle.png",
+        "target_profile": "custom",
+        "standby": null,
+        "background": null,
+        "frame": null,
+        "viewport": null,
+        "widgets": [
+          {
+            "name": "Shadow Slime Avatar",
+            "type": "liveavatar",
+            "file": "avatar_idle.png",
+            "width": 480,
+            "height": 480,
+            "x": 0.82,
+            "y": 0.72,
+            "scale": 1,
+            "opacity": 1,
+            "avatar_idle_file": "avatar_idle.png",
+            "avatar_talking_file": "avatar_talking.png",
+            "avatar_blink_file": "avatar_blink.png",
+            "avatar_expr1_name": "Happy",
+            "avatar_expr1_file": "avatar_expr1.png",
+            "avatar_expr2_name": "Cool",
+            "avatar_expr2_file": "avatar_expr2.png",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": "",
+            "avatar_sensitivity": 50,
+            "avatar_hold_time_ms": 180,
+            "avatar_blink_enabled": true,
+            "avatar_transitions_enabled": true,
+            "avatar_manual_priority": true
+          }
+        ],
+        "hasLiveAvatar": true,
+        "widgetCount": 1
+      },
+      "assets": {
+        "avatar_blink.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAOtaw70ScUSdJaljzr3ra3h-IxHrr0AAh0JAAKJEnhEzwZSIDNrcqU9BA",
+          "size": 4481,
+          "mime": "image/png"
+        },
+        "avatar_expr1.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAOuaw70SUgG0O7JwNGNsbiU5N4R62cAAh4JAAKJEnhExWtL-T7N-zY9BA",
+          "size": 4634,
+          "mime": "image/png"
+        },
+        "avatar_expr2.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAOvaw70Sk8TnF3eDxdudLLsRf2-M5EAAh8JAAKJEnhEpXZFoowxPQ09BA",
+          "size": 4621,
+          "mime": "image/png"
+        },
+        "avatar_idle.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAOwaw70SvVuDFp3sm74UmN8EhZSRpIAAiAJAAKJEnhEl0zQDs_VjlE9BA",
+          "size": 4780,
+          "mime": "image/png"
+        },
+        "avatar_talking.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAOxaw70TrxrQ-zHP8yT4U8hJvqjNvwAAiEJAAKJEnhEuyOUG7_pFsw9BA",
+          "size": 4909,
+          "mime": "image/png"
+        }
+      },
+      "assetMessageIds": [
+        173,
+        174,
+        175,
+        176,
+        177
+      ],
+      "errors": []
+    },
+    {
+      "id": "fmx4wnmr91",
+      "name": "cyber_fox_live_avatar.zip",
+      "kind": "theme",
+      "size": 28221,
+      "fileId": "BQACAgEAAyEGAATsXxkPAAOiaw70PtuJGpRsa6cZTkaHtHF-OSIAAhQJAAKJEnhEpGPj7C3H-UU9BA",
+      "ownedZip": true,
+      "mime": "application/zip",
+      "messageId": 162,
+      "manifestId": 163,
+      "uploadedAt": "2026-12-01T16:22:27.932Z",
+      "theme": {
+        "themeId": "87a81c6a-8428-4297-80f6-f9a6ead7e217",
+        "name": "Cyber Fox Avatar",
+        "description": "Neon cyber fox 2D Live Avatar with blink and expressions.",
+        "author": "Alive Studio",
+        "version": "1.0",
+        "preview_image": "avatar_idle.png",
+        "target_profile": "custom",
+        "standby": null,
+        "background": null,
+        "frame": null,
+        "viewport": null,
+        "widgets": [
+          {
+            "name": "Cyber Fox Avatar",
+            "type": "liveavatar",
+            "file": "avatar_idle.png",
+            "width": 480,
+            "height": 480,
+            "x": 0.82,
+            "y": 0.72,
+            "scale": 1,
+            "opacity": 1,
+            "avatar_idle_file": "avatar_idle.png",
+            "avatar_talking_file": "avatar_talking.png",
+            "avatar_blink_file": "avatar_blink.png",
+            "avatar_expr1_name": "Happy",
+            "avatar_expr1_file": "avatar_expr1.png",
+            "avatar_expr2_name": "Cool",
+            "avatar_expr2_file": "avatar_expr2.png",
+            "avatar_expr3_name": "",
+            "avatar_expr3_file": "",
+            "avatar_sensitivity": 50,
+            "avatar_hold_time_ms": 180,
+            "avatar_blink_enabled": true,
+            "avatar_transitions_enabled": true,
+            "avatar_manual_priority": true
+          }
+        ],
+        "hasLiveAvatar": true,
+        "widgetCount": 1
+      },
+      "assets": {
+        "avatar_blink.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAOkaw70QNI1D6UTPAJdCHRUiL67nl8AAhUJAAKJEnhEP6WpFklKo189BA",
+          "size": 5761,
+          "mime": "image/png"
+        },
+        "avatar_expr1.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAOlaw70QhTjbJhheir0C-u15FuHk68AAhYJAAKJEnhEu9Z1GlQ3LAo9BA",
+          "size": 5935,
+          "mime": "image/png"
+        },
+        "avatar_expr2.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAOmaw70Qg8PJa7xr47QvhJFnT2y8MgAAhgJAAKJEnhEImRBykERm3c9BA",
+          "size": 5988,
+          "mime": "image/png"
+        },
+        "avatar_idle.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAOnaw70Q8f7bPH5q3GazqMVcBFYfWgAAhkJAAKJEnhEWWiVG-DtSz09BA",
+          "size": 6092,
+          "mime": "image/png"
+        },
+        "avatar_talking.png": {
+          "fileId": "BQACAgEAAyEGAATsXxkPAAOoaw70RGP6N4P_jwrVbNvso2bdhCgAAhoJAAKJEnhE_wvTSgIEtvo9BA",
+          "size": 6133,
+          "mime": "image/png"
+        }
+      },
+      "assetMessageIds": [
+        164,
+        165,
+        166,
+        167,
+        168
+      ],
+      "errors": []
+    },
+    {
       "id": "fmwqqxdgf2",
       "name": "theme_akame_tablet_1795282803512.zip",
       "kind": "theme",
