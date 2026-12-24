@@ -237,4 +237,21 @@ function assertNoSensitiveData(text) {
   assertNoSensitiveData(res.result.text);
 }
 
+// 9. POST /api/v1/themes/:id/report validates reason and returns sanitized response
+{
+  const resBad = makeMockRes();
+  const uBad = new URL('http://localhost/api/v1/themes/theme123/report');
+  await handler({ method: 'POST', headers: {}, _mockBody: Buffer.from('{}') }, resBad, uBad, uBad.pathname);
+  assert.equal(resBad.result.statusCode, 400);
+
+  const resOk = makeMockRes();
+  const uOk = new URL('http://localhost/api/v1/themes/theme123/report');
+  await handler({ method: 'POST', headers: {}, _mockBody: Buffer.from(JSON.stringify({ reason: 'spam', details: 'test' })) }, resOk, uOk, uOk.pathname);
+  assert.equal(resOk.result.statusCode, 200);
+  const data = resOk.result.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.reported, 'theme123');
+  assertNoSensitiveData(resOk.result.text);
+}
+
 console.log('ALL public-api tests passed!');

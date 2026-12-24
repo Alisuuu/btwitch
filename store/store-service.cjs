@@ -1137,7 +1137,35 @@ const handlePublicApi = createPublicApiHandler({
   ingest,
   saveDb,
   isStorageReady: () => !!(storeEnabled && chatId),
-  getClientIp
+  getClientIp,
+  checkReportRateLimit,
+  submitReport: async (entry, { reason, details }) => {
+    const escTg = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const themeName = String((entry.theme && entry.theme.name) || entry.id).slice(0, 120);
+    const authorName = String((entry.theme && entry.theme.author) || '—').slice(0, 80);
+    const text =
+      '🚩 <b>DENÚNCIA DE TEMA (API v1)</b>\n' +
+      '• <b>Tema:</b> ' + escTg(themeName) + ' (<code>' + escTg(entry.id) + '</code>)\n' +
+      '• <b>Autor:</b> ' + escTg(authorName) + '\n' +
+      '• <b>Motivo:</b> ' + escTg(reason) +
+      (details ? ('\n• <b>Detalhes:</b> ' + escTg(details)) : '');
+    const cbId = String(entry.id).slice(0, 48);
+    const fields = {
+      chat_id: chatId,
+      text,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+      reply_markup: {
+        inline_keyboard: [[
+          { text: '🗑️ Excluir', callback_data: 'report_del:' + cbId },
+          { text: '✅ Manter', callback_data: 'report_keep:' + cbId }
+        ]]
+      }
+    };
+    const replyId = entry.manifestId || entry.messageId;
+    if (replyId) fields.reply_to_message_id = replyId;
+    await tg('sendMessage', fields);
+  }
 });
 
 /* ---------------- rotas ---------------- */

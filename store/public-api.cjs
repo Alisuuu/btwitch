@@ -285,12 +285,14 @@ function createPublicApiHandler(deps) {
           previewTheme: 'GET /api/v1/themes/:id/preview',
           assetTheme: 'GET /api/v1/themes/:id/assets/:path',
           uploadTheme: 'POST /api/v1/themes?name=pack.zip',
+          reportTheme: 'POST /api/v1/themes/:id/report',
           listAvatars: 'GET /api/v1/avatars?q=&author=&limit=&offset=',
           getAvatar: 'GET /api/v1/avatars/:id',
           downloadAvatar: 'GET /api/v1/avatars/:id/download',
           previewAvatar: 'GET /api/v1/avatars/:id/preview',
           assetAvatar: 'GET /api/v1/avatars/:id/assets/:path',
-          uploadAvatar: 'POST /api/v1/avatars?name=avatar.zip'
+          uploadAvatar: 'POST /api/v1/avatars?name=avatar.zip',
+          reportAvatar: 'POST /api/v1/avatars/:id/report'
         }
       });
     }
@@ -391,6 +393,49 @@ function createPublicApiHandler(deps) {
         ok: true,
         item: sanitizeThemeItem(entry, { forceKind })
       });
+    }
+
+    const reportMatch = /^\/api\/v1\/(themes|avatars)\/([^/]+)\/report$/.exec(p);
+    if (reportMatch && req.method === 'POST') {
+      const kind = reportMatch[1];
+      let id;
+      try {
+        id = decodeURIComponent(reportMatch[2]);
+      } catch (_) {
+        return publicJson(res, 400, { ok: false, error: 'Invalid item id.' });
+      }
+      const entry = findThemeEntry(id);
+      if (!entry || entry.kind !== 'theme' || !entry.theme) {
+        return publicJson(res, 404, { ok: false, error: 'Item not found.' });
+      }
+      if (kind === 'avatars' && !isLiveAvatarTheme(entry.theme)) {
+        return publicJson(res, 404, { ok: false, error: 'Avatar not found.' });
+      }
+      if (!isStorageReady()) {
+        return publicJson(res, 503, { ok: false, error: 'Report service temporarily unavailable.' });
+      }
+      if (typeof deps.checkReportRateLimit === 'function') {
+        const rl = deps.checkReportRateLimit(req, entry.id);
+        if (!rl.ok) {
+          return publicJson(res, 429, { ok: false, error: rl.error });
+        }
+      }
+      const rawBody = await readBody(req, 64 * 1024);
+      let payload = {};
+      try {
+        payload = JSON.parse(rawBody.toString('utf8') || '{}');
+      } catch (_) {
+        return publicJson(res, 400, { ok: false, error: 'Invalid JSON body.' });
+      }
+      const reason = String(payload.reason || '').trim().slice(0, 100);
+      if (!reason) {
+        return publicJson(res, 400, { ok: false, error: 'Missing required field: reason.' });
+      }
+      const details = String(payload.details || '').trim().slice(0, 400);
+      if (typeof deps.submitReport === 'function') {
+        await deps.submitReport(entry, { reason, details });
+      }
+      return publicJson(res, 200, { ok: true, reported: entry.id });
     }
 
     const assetMatch = /^\/api\/v1\/(themes|avatars)\/([^/]+)\/assets\/(.+)$/.exec(p);
