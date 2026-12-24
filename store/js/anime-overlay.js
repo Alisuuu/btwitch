@@ -1460,16 +1460,32 @@
     }
   }
 
+  let OMARCHY_ITEMS = [];
+  let omarchyLoading = false;
+  let omarchyDone = false;
+
+  async function loadOmarchy(forceRefresh) {
+    if (!forceRefresh && omarchyDone && OMARCHY_ITEMS.length) return OMARCHY_ITEMS;
+    if (omarchyLoading) return OMARCHY_ITEMS;
+    omarchyLoading = true;
+    try {
+      const items = await fetchOmarchyProducts();
+      if (items && items.length) {
+        OMARCHY_ITEMS = items;
+        omarchyDone = true;
+      }
+      return OMARCHY_ITEMS;
+    } finally {
+      omarchyLoading = false;
+    }
+  }
+
   async function loadMoreCatalog() {
-    const [discoverItems, omarchyItems] = await Promise.all([
-      fetchDiscoverList().catch(function () { return []; }),
-      fetchOmarchyProducts().catch(function () { return []; }),
-    ]);
+    const discoverItems = await fetchDiscoverList().catch(function () { return []; });
     discoverDone = true;
-    if (!discoverItems.length && !omarchyItems.length) return;
+    if (!discoverItems.length) return;
 
     const merged = (CACHED_PRESETS || []).slice();
-    for (const op of omarchyItems) appendUnique(merged, op);
     for (const item of discoverItems) appendUnique(merged, toProduct(item));
     if (!merged.length) return;
 
@@ -1534,6 +1550,8 @@
   window.ALIVE_ANIME = {
     loadPresets: loadPresets,
     resetToPresets: resetToPresets,
+    loadOmarchy: loadOmarchy,
+    getOmarchyItems: function () { return OMARCHY_ITEMS; },
     search: searchAnimes,
     getItems: function () { return STATE.items; },
     setItems: function (list) { searchMode = true; STATE.items = list; },
@@ -1553,9 +1571,11 @@
       qs.set('name', target.name || '');
       qs.set('device', STATE.device || 'celular');
       qs.set('pos', STATE.bannerPosition || 'bottom');
-      if (STATE.activeBackdropUrl) qs.set('backdrop', STATE.activeBackdropUrl);
+      const bd = STATE.activeBackdropUrl || '';
+      const sb = STATE.activeStandbyUrl || '';
+      if (bd) qs.set('backdrop', target.isOmarchy ? getProxiedImageUrl(bd) : bd);
       if (STATE.activeLogoUrl) qs.set('logo', STATE.activeLogoUrl);
-      if (STATE.activeStandbyUrl) qs.set('standby', STATE.activeStandbyUrl);
+      if (sb) qs.set('standby', target.isOmarchy ? getProxiedImageUrl(sb) : sb);
       return 'composer.html?' + qs.toString();
     }
   };

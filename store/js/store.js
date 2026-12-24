@@ -31,6 +31,8 @@
 
     if (state.tab === 'alive') {
       list = (window.ALIVE_ANIME ? window.ALIVE_ANIME.getItems() : []).slice();
+    } else if (state.tab === 'omarchy') {
+      list = (window.ALIVE_ANIME && window.ALIVE_ANIME.getOmarchyItems ? window.ALIVE_ANIME.getOmarchyItems() : []).slice();
     } else if (state.tab === 'comunidade') {
       list = ALL().filter(function (p) { return (!p.price || p.price === 0) && !isLiveAvatarItem(p); });
     } else if (state.tab === 'liveavatar') {
@@ -498,6 +500,19 @@
               render();
             } else {
               window.ALIVE_ANIME.loadPresets().then(render);
+            }
+          } else {
+            render();
+          }
+        } else if (state.tab === 'omarchy') {
+          if (searchEl) searchEl.placeholder = 'Buscar temas Omarchy…';
+          if (window.ALIVE_ANIME && window.ALIVE_ANIME.loadOmarchy) {
+            var curOm = window.ALIVE_ANIME.getOmarchyItems ? window.ALIVE_ANIME.getOmarchyItems() : [];
+            if (curOm.length) {
+              render();
+            } else {
+              grid.innerHTML = '<div class="empty"><b>Omarchy Themes</b>Carregando temas e wallpapers do GitHub...</div>';
+              window.ALIVE_ANIME.loadOmarchy().then(render);
             }
           } else {
             render();
