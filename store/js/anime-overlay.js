@@ -349,7 +349,7 @@
   /* ---------------- Helpers de Proxy de Imagem ---------------- */
   function getProxiedImageUrl(url) {
     if (!url) return '';
-    if (url.startsWith('https://image.tmdb.org/') || url.startsWith('http://image.tmdb.org/') || url.startsWith('https://raw.githubusercontent.com/')) {
+    if (url.startsWith('https://image.tmdb.org/') || url.startsWith('http://image.tmdb.org/') || url.startsWith('https://raw.githubusercontent.com/') || url.startsWith('https://cdn.themes.omarchy.org/')) {
       return '/api/proxy-image?url=' + encodeURIComponent(url);
     }
     return url;
@@ -1408,59 +1408,55 @@
     else setTimeout(run, 350);
   }
 
-  async function fetchOmarchyProducts() {
+  function omarchyItemToProduct(item) {
+    if (!item || !item.repo) return null;
+    const thumb = item.previewUrl || '';
+    const p = {
+      id: 'omarchy-' + item.repo.replace(/[^a-z0-9]/gi, '-').toLowerCase(),
+      animeId: item.repo,
+      name: item.name + ' (Omarchy)',
+      author: item.author || 'Omarchy',
+      tagline: 'Omarchy · Escolha wallpapers, corte e dispositivo',
+      description: 'Tema Omarchy (' + item.repo + '). Escolha entre todos os wallpapers originais, defina o corte para Celular ou Tablet/iPad e baixe com cores do colors.toml.',
+      category: 'tema',
+      price: 0,
+      badge: 'new',
+      size: '2 MB',
+      version: '1.0',
+      image: thumb,
+      backdropUrl: thumb,
+      isAnime: true,
+      isOmarchy: true,
+      omarchyRepo: item.repo,
+      omarchyPalette: null,
+      includes: [
+        'Todos os wallpapers originais para escolher e cortar',
+        'Chat flutuante com as cores exatas de colors.toml',
+        'Compatível com Celular e Tablet/iPad',
+        'Standby e moldura incluídos'
+      ]
+    };
+    p.themeInfo = createAnimeThemeInfo(p, 'celular', 'bottom');
+    return p;
+  }
+
+  async function fetchOmarchyProducts(query, page) {
     try {
-      const res = await fetch('/api/omarchy/themes');
+      const qs = new URLSearchParams({ limit: '36', page: String(page || 1) });
+      if (query) qs.set('q', query);
+      const res = await fetch('/api/omarchy/themes?' + qs.toString());
       if (!res.ok) return [];
       const data = await res.json();
       const list = Array.isArray(data.items) ? data.items : [];
-      const products = await Promise.all(list.slice(0, 12).map(async function (item) {
-        let firstImg = null;
-        let pal = null;
-        try {
-          const r2 = await fetch('/api/omarchy/images?repo=' + encodeURIComponent(item.repo));
-          if (r2.ok) {
-            const d2 = await r2.json();
-            if (d2.backdrops && d2.backdrops.length) firstImg = d2.backdrops[0];
-            if (d2.palette) pal = d2.palette;
-          }
-        } catch (e) {}
-        if (!firstImg) return null;
-        const p = {
-          id: 'omarchy-' + item.repo.replace(/[^a-z0-9]/gi, '-').toLowerCase(),
-          animeId: item.repo,
-          name: item.name + ' (Omarchy)',
-          author: item.author || 'Omarchy',
-          tagline: 'Omarchy · Escolha wallpapers, corte e dispositivo',
-          description: 'Tema Omarchy (' + item.repo + '). Escolha entre todos os wallpapers originais, defina o corte para Celular ou Tablet/iPad e baixe com cores do colors.toml.',
-          category: 'tema',
-          price: 0,
-          badge: 'new',
-          size: '2 MB',
-          version: '1.0',
-          image: firstImg,
-          backdropUrl: firstImg,
-          isAnime: true,
-          isOmarchy: true,
-          omarchyRepo: item.repo,
-          omarchyPalette: pal,
-          includes: [
-            'Todos os wallpapers originais para escolher e cortar',
-            'Chat flutuante com as cores exatas de colors.toml',
-            'Compatível com Celular e Tablet/iPad',
-            'Standby e moldura incluídos'
-          ]
-        };
-        p.themeInfo = createAnimeThemeInfo(p, 'celular', 'bottom');
-        return p;
-      }));
-      return products.filter(Boolean);
+      return list.map(omarchyItemToProduct).filter(Boolean);
     } catch (e) {
       return [];
     }
   }
 
   let OMARCHY_ITEMS = [];
+  let OMARCHY_SEARCH_ITEMS = [];
+  let omarchySearchActive = false;
   let omarchyLoading = false;
   let omarchyDone = false;
 
@@ -1469,7 +1465,7 @@
     if (omarchyLoading) return OMARCHY_ITEMS;
     omarchyLoading = true;
     try {
-      const items = await fetchOmarchyProducts();
+      const items = await fetchOmarchyProducts('', 1);
       if (items && items.length) {
         OMARCHY_ITEMS = items;
         omarchyDone = true;
@@ -1478,6 +1474,19 @@
     } finally {
       omarchyLoading = false;
     }
+  }
+
+  async function searchOmarchy(q) {
+    const clean = String(q || '').trim();
+    if (!clean) {
+      omarchySearchActive = false;
+      OMARCHY_SEARCH_ITEMS = [];
+      return OMARCHY_ITEMS;
+    }
+    omarchySearchActive = true;
+    const items = await fetchOmarchyProducts(clean, 1);
+    OMARCHY_SEARCH_ITEMS = items;
+    return items;
   }
 
   async function loadMoreCatalog() {
@@ -1551,7 +1560,8 @@
     loadPresets: loadPresets,
     resetToPresets: resetToPresets,
     loadOmarchy: loadOmarchy,
-    getOmarchyItems: function () { return OMARCHY_ITEMS; },
+    searchOmarchy: searchOmarchy,
+    getOmarchyItems: function () { return omarchySearchActive ? OMARCHY_SEARCH_ITEMS : OMARCHY_ITEMS; },
     search: searchAnimes,
     getItems: function () { return STATE.items; },
     setItems: function (list) { searchMode = true; STATE.items = list; },

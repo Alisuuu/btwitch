@@ -42,7 +42,7 @@
     }
 
     var q = state.q.trim().toLowerCase();
-    if (q && state.tab !== 'alive') {
+    if (q && state.tab !== 'alive' && state.tab !== 'omarchy') {
       list = list.filter(function (p) {
         var author = p.author || (p.themeInfo && p.themeInfo.author) || (p.theme && p.theme.author) || '';
         var hay = (p.name + ' ' + author + ' ' + (p.tagline || '') + ' ' + (p.description || '') + ' ' +
@@ -409,9 +409,13 @@
         if (window.ALIVE_ANIME.resetToPresets) {
           window.ALIVE_ANIME.resetToPresets();
           render();
-        } else {
+        } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
+        window.ALIVE_ANIME.searchOmarchy('').then(render);
+      } else {
           window.ALIVE_ANIME.loadPresets().then(render);
         }
+      } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
+        window.ALIVE_ANIME.searchOmarchy('').then(render);
       } else {
         render();
       }
@@ -444,6 +448,8 @@
     function toggleSearch() {
       if (searchBar && searchBar.classList.contains('open')) {
         closeSearch();
+      } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
+        window.ALIVE_ANIME.searchOmarchy('').then(render);
       } else {
         openSearch();
       }
@@ -498,10 +504,14 @@
           if (window.ALIVE_ANIME) {
             if (window.ALIVE_ANIME.resetToPresets && window.ALIVE_ANIME.resetToPresets()) {
               render();
-            } else {
+            } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
+        window.ALIVE_ANIME.searchOmarchy('').then(render);
+      } else {
               window.ALIVE_ANIME.loadPresets().then(render);
             }
-          } else {
+          } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
+        window.ALIVE_ANIME.searchOmarchy('').then(render);
+      } else {
             render();
           }
         } else if (state.tab === 'omarchy') {
@@ -510,11 +520,15 @@
             var curOm = window.ALIVE_ANIME.getOmarchyItems ? window.ALIVE_ANIME.getOmarchyItems() : [];
             if (curOm.length) {
               render();
-            } else {
+            } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
+        window.ALIVE_ANIME.searchOmarchy('').then(render);
+      } else {
               grid.innerHTML = '<div class="empty"><b>Omarchy Themes</b>Carregando temas e wallpapers do GitHub...</div>';
               window.ALIVE_ANIME.loadOmarchy().then(render);
             }
-          } else {
+          } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
+        window.ALIVE_ANIME.searchOmarchy('').then(render);
+      } else {
             render();
           }
         } else if (state.tab === 'comunidade') {
@@ -542,19 +556,37 @@
           return;
         }
 
+        if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
+          clearTimeout(searchDebounce);
+          searchDebounce = setTimeout(function () {
+            if (!state.q.trim()) {
+              window.ALIVE_ANIME.searchOmarchy('').then(render);
+            } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
+        window.ALIVE_ANIME.searchOmarchy('').then(render);
+      } else {
+              window.ALIVE_ANIME.searchOmarchy(state.q).then(render);
+            }
+          }, 320);
+          return;
+        }
+
         if (state.tab === 'alive' && window.ALIVE_ANIME) {
           clearTimeout(searchDebounce);
           searchDebounce = setTimeout(function () {
             if (!state.q.trim()) {
               resetSearch();
-            } else {
+            } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
+        window.ALIVE_ANIME.searchOmarchy('').then(render);
+      } else {
               window.ALIVE_ANIME.search(state.q).then(function (results) {
                 window.ALIVE_ANIME.setItems(results);
                 render();
               });
             }
           }, 280);
-        } else {
+        } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
+        window.ALIVE_ANIME.searchOmarchy('').then(render);
+      } else {
           render();
         }
       });

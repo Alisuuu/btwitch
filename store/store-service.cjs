@@ -1238,48 +1238,72 @@ async function handleStoreApi(req, res, u, p) {
     }
 
     if (p === '/api/omarchy/themes') {
-      const memKey = 'omarchy_themes_list_v1';
-      let cached = memGet(memKey);
+      const q = String(u.searchParams.get('q') || '').trim().toLowerCase();
+      const page = Math.max(1, parseInt(u.searchParams.get('page') || '1', 10) || 1);
+      const limit = Math.min(48, Math.max(1, parseInt(u.searchParams.get('limit') || '24', 10) || 24));
+      const cacheKey = `omarchy_themes_v2:${q}:${page}:${limit}`;
+      let cached = memGet(cacheKey);
       if (cached) {
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=1800' });
         res.end(cached);
         return true;
       }
-      const seeded = [
-        { repo: 'OldJobobo/omarchy-city-783-theme', name: 'City 783', author: 'OldJobobo' },
-        { repo: 'NiWe03/omarchy-1984-theme', name: '1984', author: 'NiWe03' },
-        { repo: 'OldJobobo/omarchy-lumon-theme', name: 'Lumon', author: 'OldJobobo' },
-        { repo: 'knappkevin/omarchy-crimson-gold-theme', name: 'Crimson Gold', author: 'knappkevin' },
-        { repo: 'badenpiland/omarchy-omaclaus-theme', name: 'Omaclaus', author: 'badenpiland' },
-        { repo: 'erikrjohansson/omarchy-sleighride-theme', name: 'Sleighride', author: 'erikrjohansson' },
-      ];
-      try {
-        const html = await fetch('https://themes.omarchy.org/', { headers: { 'User-Agent': 'Mozilla/5.0' } }).then(r => r.ok ? r.text() : '');
-        const slugs = [...new Set([...html.matchAll(/href="(\/themes\/[^"#?]+)"/g)].map(m => m[1]))].slice(0, 18);
-        const extra = await Promise.all(slugs.map(async (slug) => {
-          try {
-            const page = await fetch('https://themes.omarchy.org' + slug, { headers: { 'User-Agent': 'Mozilla/5.0' } }).then(r => r.ok ? r.text() : '');
-            const m = [...page.matchAll(/https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)/g)]
-              .map(x => x[1])
-              .find(r => !r.toLowerCase().startsWith('omacom/omarchy'));
-            if (!m) return null;
-            const [owner, repoName] = m.split('/');
-            const clean = repoName.replace(/^omarchy[-_]/i, '').replace(/[-_]theme$/i, '').replace(/[-_]+/g, ' ').trim();
-            const title = clean.replace(/\b\w/g, c => c.toUpperCase()) || repoName;
-            return { repo: m, name: title, author: owner };
-          } catch { return null; }
-        }));
-        const seen = new Set(seeded.map(x => x.repo.toLowerCase()));
-        for (const it of extra) {
-          if (it && !seen.has(it.repo.toLowerCase())) {
-            seen.add(it.repo.toLowerCase());
-            seeded.push(it);
-          }
+
+      // 1. Carrega índice completo do sitemap.xml (1000+ temas e sempre atualizado)
+      let allSlugsBuf = memGet('omarchy_all_slugs_v1');
+      let allSlugs = allSlugsBuf ? JSON.parse(allSlugsBuf.toString('utf8')) : null;
+      if (!allSlugs) {
+        const seededSlugs = ['city-783', '1984', 'lumon', 'crimson-gold', 'omaclaus', 'sleighride'];
+        try {
+          const [smXml, homeHtml] = await Promise.all([
+            fetch('https://themes.omarchy.org/sitemap.xml', { headers: { 'User-Agent': 'Mozilla/5.0' } }).then(r => r.ok ? r.text() : ''),
+            fetch('https://themes.omarchy.org/', { headers: { 'User-Agent': 'Mozilla/5.0' } }).then(r => r.ok ? r.text() : ''),
+          ]);
+          const homeSlugs = [...homeHtml.matchAll(/href="\/themes\/([a-z0-9-]+)"/g)].map(m => m[1]);
+          const smSlugs = [...smXml.matchAll(/\/themes\/([a-z0-9-]+)/g)].map(m => m[1]);
+          allSlugs = [...new Set([...seededSlugs, ...homeSlugs, ...smSlugs])];
+        } catch {
+          allSlugs = seededSlugs;
         }
-      } catch {}
-      const payload = JSON.stringify({ ok: true, items: seeded });
-      memSet(memKey, Buffer.from(payload, 'utf8'));
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+        memSet('omarchy_all_slugs_v1', Buffer.from(JSON.stringify(allSlugs), 'utf8'));
+      }
+
+      const filtered = q
+        ? allSlugs.filter(s => s.includes(q.replace(/\s+/g, '-')) || s.replace(/-/g, ' ').includes(q))
+        : allSlugs;
+      const total = filtered.length;
+      const start = (page - 1) * limit;
+      const pageSlugs = filtered.slice(start, start + limit);
+
+      const items = (await Promise.all(pageSlugs.map(async (slug) => {
+        const itemCacheKey = 'omarchy_slug_meta:' + slug;
+        const cBuf = memGet(itemCacheKey);
+        if (cBuf) return JSON.parse(cBuf.toString('utf8'));
+        try {
+          const pageHtml = await fetch('https://themes.omarchy.org/themes/' + encodeURIComponent(slug), {
+            headers: { 'User-Agent': 'Mozilla/5.0' }
+          }).then(r => r.ok ? r.text() : '');
+          if (!pageHtml) return null;
+          const repo = [...pageHtml.matchAll(/https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)/g)]
+            .map(x => x[1])
+            .find(r => !r.toLowerCase().startsWith('omacom/omarchy'));
+          if (!repo) return null;
+          const [owner, repoName] = repo.split('/');
+          const clean = repoName.replace(/^omarchy[-_]/i, '').replace(/[-_]theme$/i, '').replace(/[-_]+/g, ' ').trim();
+          const title = clean.replace(/\b\w/g, c => c.toUpperCase()) || slug.replace(/-/g, ' ');
+          const cdnMatch = pageHtml.match(/https:\/\/cdn\.themes\.omarchy\.org\/[^"'\s>]+?\.(?:webp|png|jpg|jpeg)/i);
+          const previewUrl = cdnMatch ? cdnMatch[0] : '';
+          const obj = { slug, repo, name: title, author: owner, previewUrl };
+          memSet(itemCacheKey, Buffer.from(JSON.stringify(obj), 'utf8'));
+          return obj;
+        } catch {
+          return null;
+        }
+      }))).filter(Boolean);
+
+      const payload = JSON.stringify({ ok: true, total, page, limit, items });
+      memSet(cacheKey, Buffer.from(payload, 'utf8'));
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=1800' });
       res.end(payload);
       return true;
     }
@@ -1342,7 +1366,7 @@ async function handleStoreApi(req, res, u, p) {
 
     if (p === '/api/proxy-image') {
       const targetUrl = u.searchParams.get('url');
-      if (!targetUrl || (!targetUrl.startsWith('https://image.tmdb.org/') && !targetUrl.startsWith('http://image.tmdb.org/') && !targetUrl.startsWith('https://raw.githubusercontent.com/'))) {
+      if (!targetUrl || (!targetUrl.startsWith('https://image.tmdb.org/') && !targetUrl.startsWith('http://image.tmdb.org/') && !targetUrl.startsWith('https://raw.githubusercontent.com/') && !targetUrl.startsWith('https://cdn.themes.omarchy.org/'))) {
         json(res, 400, { error: 'url inválida ou não autorizada' });
         return true;
       }
