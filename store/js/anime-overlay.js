@@ -774,40 +774,48 @@
         }
       }
 
-      // 3b. Recorte opcional do Chat Flutuante (chat_ticker_bg.png)
+      // 3b. Cor dominante para o Chat Flutuante (JSON sem baixar imagem)
       let chatTickerCfg = null;
-      const cropMode = STATE.chatCropMode || 'center';
+      const cropMode = STATE.chatCropMode || 'dominant';
       if (cropMode !== 'none' && STATE.activeBackdropUrl) {
         try {
-          const img = await loadImageCors(proxyThumb(STATE.activeBackdropUrl, 'w780'));
+          const img = await loadImageCors(proxyThumb(STATE.activeBackdropUrl, 'w300'));
           if (img) {
-            const cw = 420, ch = 84;
             const c = document.createElement('canvas');
-            c.width = cw; c.height = ch;
+            c.width = 16; c.height = 16;
             const ctx = c.getContext('2d');
-            ctx.save();
-            ctx.beginPath();
-            const r = 42;
-            ctx.moveTo(r, 0); ctx.lineTo(cw - r, 0); ctx.quadraticCurveTo(cw, 0, cw, r);
-            ctx.lineTo(cw, ch - r); ctx.quadraticCurveTo(cw, ch, cw - r, ch);
-            ctx.lineTo(r, ch); ctx.quadraticCurveTo(0, ch, 0, ch - r);
-            ctx.lineTo(0, r); ctx.quadraticCurveTo(0, 0, r, 0); ctx.closePath();
-            ctx.clip();
-            const srcH = Math.max(1, img.width * (ch / cw));
-            const maxSy = Math.max(0, img.height - srcH);
-            const sy = cropMode === 'top' ? 0 : (cropMode === 'bottom' ? maxSy : maxSy * 0.5);
-            ctx.drawImage(img, 0, sy, img.width, srcH, 0, 0, cw, ch);
-            const grad = ctx.createLinearGradient(0, 0, cw, 0);
-            grad.addColorStop(0, 'rgba(12,10,24,0.82)');
-            grad.addColorStop(1, 'rgba(12,10,24,0.58)');
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, cw, ch);
-            ctx.restore();
-            const chatBlob = await new Promise(res => c.toBlob(res, 'image/png'));
-            if (chatBlob) {
-              zip.file('chat_ticker_bg.png', chatBlob);
-              chatTickerCfg = { enabled: true, format: 'image', custom_bg_file: 'chat_ticker_bg.png', name: `${p.name} Chat` };
+            ctx.drawImage(img, 0, 0, 16, 16);
+            const pxData = ctx.getImageData(0, 0, 16, 16).data;
+            let rSum = 0, gSum = 0, bSum = 0, wSum = 0;
+            for (let i = 0; i < pxData.length; i += 4) {
+              const r = pxData[i], g = pxData[i + 1], b = pxData[i + 2];
+              const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+              if (maxC < 30) continue;
+              const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+              const w = 1 + sat * 4;
+              rSum += r * w; gSum += g * w; bSum += b * w; wSum += w;
             }
+            const dr = wSum > 0 ? Math.round(rSum / wSum) : 33;
+            const dg = wSum > 0 ? Math.round(gSum / wSum) : 27;
+            const db = wSum > 0 ? Math.round(bSum / wSum) : 61;
+            const toHex = (r, g, b) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('').toUpperCase();
+            const bg1 = toHex(Math.round(dr * 0.35), Math.round(dg * 0.35), Math.round(db * 0.35));
+            const bg2 = toHex(Math.round(dr * 0.18), Math.round(dg * 0.18), Math.round(db * 0.18));
+            const accent = toHex(Math.min(255, Math.round(dr * 1.25 + 32)), Math.min(255, Math.round(dg * 1.25 + 32)), Math.min(255, Math.round(db * 1.25 + 32)));
+            const tickerJson = {
+              name: `${p.name} Chat`,
+              style: 'advanced',
+              message: {
+                background: bg1,
+                opacity: 0.9,
+                radius: 14,
+                gradient: { enabled: true, colors: [bg1, bg2] },
+                border: { enabled: true, color: accent, width: 1.5 }
+              },
+              username: { color: accent, bold: true },
+              text: { color: '#FFFFFF' }
+            };
+            chatTickerCfg = { enabled: true, format: 'json', content: JSON.stringify(tickerJson), name: `${p.name} Chat` };
           }
         } catch (_) {}
       }
@@ -1021,7 +1029,7 @@
 
     standbyRow.innerHTML = sameBtn + listHtml + (isLoading ? `<span class="seg-loading-pill">${t('modal_loading_opts')}</span>` : '') + noneBtn;
 
-    if (STATE.chatCropMode === undefined) STATE.chatCropMode = 'center';
+    if (STATE.chatCropMode === undefined) STATE.chatCropMode = 'dominant';
 
     const existingChatGroup = document.getElementById('segChatCropGroup');
     if (!existingChatGroup && standbyGroup.parentNode) {
@@ -1031,7 +1039,7 @@
       chatGroup.style.display = 'flex';
       chatGroup.innerHTML = `
         <div class="seg-group-head">
-          <span class="seg-group-title">Chat Flutuante (Recorte TMDB)</span>
+          <span class="seg-group-title">Chat Flutuante</span>
         </div>
         <div class="seg-row" id="modalChatCropRow"></div>
       `;
@@ -1040,9 +1048,7 @@
     const chatRow = document.getElementById('modalChatCropRow');
     if (chatRow) {
       const opts = [
-        { id: 'top', label: 'Cortar Topo' },
-        { id: 'center', label: 'Cortar Centro' },
-        { id: 'bottom', label: 'Cortar Base' },
+        { id: 'dominant', label: 'Cor Dominante' },
         { id: 'none', label: 'Sem Chat' }
       ];
       chatRow.innerHTML = opts.map(o =>
