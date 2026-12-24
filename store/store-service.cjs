@@ -407,12 +407,17 @@ function metaFromTheme(t) {
   };
 }
 
-function walk(dir, base, out) {
+function walk(dir, base, out, realRoot) {
   base = base || dir;
   out = out || [];
+  realRoot = realRoot || fs.realpathSync(base);
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.isSymbolicLink()) continue;
     const full = path.join(dir, e.name);
-    if (e.isDirectory()) walk(full, base, out);
+    let realFull;
+    try { realFull = fs.realpathSync(full); } catch (_) { continue; }
+    if (!realFull.startsWith(realRoot + path.sep)) continue;
+    if (e.isDirectory()) walk(full, base, out, realRoot);
     else out.push(path.relative(base, full).split(path.sep).join('/'));
   }
   return out;
@@ -433,7 +438,7 @@ function makeJob(buf, name) {
   try {
     execFileSync('unzip', ['-o', '-q', zipPath, '-d', dir], { stdio: 'pipe' });
     const tj = path.join(dir, 'theme.json');
-    if (fs.existsSync(tj)) {
+    if (fs.existsSync(tj) && !fs.lstatSync(tj).isSymbolicLink()) {
       try { theme = metaFromTheme(JSON.parse(fs.readFileSync(tj, 'utf8'))); }
       catch (e) { errors.push('theme.json ilegível: ' + e.message); }
     } else {
@@ -1067,7 +1072,7 @@ function serveStatic(req, res, urlPath) {
     return;
   }
   const full = path.normalize(path.join(ROOT, rel));
-  if (!full.startsWith(ROOT)) { res.writeHead(403); res.end('403'); return; }
+  if (!full.startsWith(ROOT + path.sep)) { res.writeHead(403); res.end('403'); return; }
   fs.readFile(full, (err, buf) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('404 — ' + rel); return; }
     res.writeHead(200, { 'Content-Type': mimeOf(full) });
@@ -1076,15 +1081,19 @@ function serveStatic(req, res, urlPath) {
 }
 
 function extractFromZipBuffer(zipBuf, targetFile) {
-  const baseTarget = path.basename(targetFile);
+  if (!zipBuf || !targetFile) return null;
+  const cleanTarget = String(targetFile).replace(/\\/g, '/').replace(/^\/+/, '');
+  if (!cleanTarget || cleanTarget.includes('..') || cleanTarget.includes('\0') || cleanTarget.startsWith('-')) return null;
+  const baseTarget = path.basename(cleanTarget);
+  if (!baseTarget || baseTarget.startsWith('-')) return null;
   const tmpZip = path.join(TMP_ROOT, 'extract_' + Date.now() + '_' + Math.random().toString(36).slice(2) + '.zip');
   try {
     fs.mkdirSync(TMP_ROOT, { recursive: true });
     fs.writeFileSync(tmpZip, zipBuf);
     try {
-      return execFileSync('unzip', ['-p', tmpZip, targetFile], { maxBuffer: 60 * 1024 * 1024, stdio: ['pipe', 'pipe', 'ignore'] });
+      return execFileSync('unzip', ['-p', '--', tmpZip, cleanTarget], { maxBuffer: 60 * 1024 * 1024, stdio: ['pipe', 'pipe', 'ignore'] });
     } catch (e1) {
-      return execFileSync('unzip', ['-p', tmpZip, baseTarget], { maxBuffer: 60 * 1024 * 1024, stdio: ['pipe', 'pipe', 'ignore'] });
+      return execFileSync('unzip', ['-p', '--', tmpZip, baseTarget], { maxBuffer: 60 * 1024 * 1024, stdio: ['pipe', 'pipe', 'ignore'] });
     }
   } catch (e) {
     return null;
@@ -1252,18 +1261,14 @@ async function handleStoreApi(req, res, u, p) {
     }
 
     if (p === '/api/status') {
-      const bot = await getBot();
       return json(res, 200, {
-        bot: '@' + bot.username, botName: bot.first_name,
-        chatId: chatId || null, chatReady: !!chatId,
+        ok: true,
+        chatReady: !!chatId,
         storage: 'telegram',
-        diskBytes: 0,
         ramCacheBytes: memBytes,
         files: db.files.length,
         themes: db.files.filter(f => f.kind === 'theme').length,
-        assets: db.files.reduce((s, f) => s + Object.keys(f.assets || {}).length, 0),
-        allowAnyMember: cfg.allowAnyMember === true,
-        root: ROOT
+        assets: db.files.reduce((s, f) => s + Object.keys(f.assets || {}).length, 0)
       });
     }
 
@@ -1385,8 +1390,17 @@ async function handleStoreApi(req, res, u, p) {
 
       const entry = await ingest(body, name, null, zipFileId, { ownedZip: true });
       if (zipMsgId) { entry.messageId = zipMsgId; saveDb(); }
+      const safeFile = {
+        id: entry.id,
+        name: entry.name,
+        kind: entry.kind,
+        size: entry.size,
+        mime: entry.mime,
+        uploadedAt: entry.uploadedAt,
+        theme: entry.theme
+      };
       return json(res, 200, {
-        ok: true, file: entry, theme: entry.theme, errors: entry.errors,
+        ok: true, file: safeFile, theme: entry.theme, errors: entry.errors,
         assets: Object.keys(entry.assets),
         url: '/api/themes/' + entry.id
       });
