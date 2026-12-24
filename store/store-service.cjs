@@ -37,6 +37,7 @@ const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
+const { isPublicApiPath, createPublicApiHandler } = require('./public-api.cjs');
 
 const ROOT = __dirname;
 const CONFIG_PATH = path.join(ROOT, 'server', 'config.json');
@@ -1117,8 +1118,27 @@ const STORE_API_EXACT = new Set([
 ]);
 
 function isStoreApiPath(p) {
-  return STORE_API_EXACT.has(p) || p.startsWith('/api/themes/');
+  return STORE_API_EXACT.has(p) || p.startsWith('/api/themes/') || isPublicApiPath(p);
 }
+
+const handlePublicApi = createPublicApiHandler({
+  getDb: () => db,
+  findThemeEntry,
+  findAsset,
+  tgFile,
+  memGet,
+  memSet,
+  extractFromZipBuffer,
+  sendBuffer,
+  mimeOf,
+  readBody,
+  makeJob,
+  sendToStorage,
+  ingest,
+  saveDb,
+  isStorageReady: () => !!(storeEnabled && chatId),
+  getClientIp
+});
 
 /* ---------------- rotas ---------------- */
 async function handleStoreRequest(req, res, u) {
@@ -1145,6 +1165,9 @@ async function handleStoreRequest(req, res, u) {
 
 async function handleStoreApi(req, res, u, p) {
   try {
+    if (isPublicApiPath(p)) {
+      return await handlePublicApi(req, res, u, p);
+    }
     if (p === '/api/tmdb/images') {
       const type = u.searchParams.get('type') === 'movie' ? 'movie' : 'tv';
       const id = String(u.searchParams.get('id') || '').replace(/[^0-9]/g, '');
