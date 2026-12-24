@@ -7,6 +7,64 @@ const UPLOAD_MAX_PER_WINDOW = 10;
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 const uploadRateMap = new Map();
 
+const MESSAGES = {
+  en: {
+    rate_limit: 'Upload rate limit exceeded. Please try again later.',
+    storage_unavailable: 'Store storage is temporarily unavailable.',
+    empty_body: 'Empty request body. Send a .zip binary payload.',
+    invalid_zip: 'Invalid archive. Expected a .zip file.',
+    invalid_theme_json: 'Invalid package: missing or unreadable theme.json',
+    missing_liveavatar: 'Package does not contain a liveavatar widget.',
+    storage_persist_failed: 'Failed to persist package in storage.',
+    invalid_encoding: 'Invalid URL encoding.',
+    invalid_asset_path: 'Invalid asset path.',
+    item_not_found: 'Item not found.',
+    avatar_not_found: 'Avatar not found.',
+    report_unavailable: 'Report service temporarily unavailable.',
+    invalid_json: 'Invalid JSON body.',
+    missing_reason: 'Missing required field: reason.',
+    invalid_item_id: 'Invalid item id.',
+    asset_not_found: 'Asset not found.',
+    preview_not_available: 'Preview not available.',
+    archive_unavailable: 'Package archive unavailable.',
+    unknown_endpoint: 'Unknown API v1 endpoint.'
+  },
+  pt: {
+    rate_limit: 'Limite de envios excedido. Tente novamente mais tarde.',
+    storage_unavailable: 'Armazenamento da loja temporariamente indisponível.',
+    empty_body: 'Corpo da requisição vazio. Envie um arquivo .zip binário.',
+    invalid_zip: 'Arquivo inválido. Era esperado um .zip.',
+    invalid_theme_json: 'Pacote inválido: theme.json ausente ou ilegível.',
+    missing_liveavatar: 'O pacote não contém um widget liveavatar.',
+    storage_persist_failed: 'Falha ao salvar o pacote no armazenamento.',
+    invalid_encoding: 'Codificação de URL inválida.',
+    invalid_asset_path: 'Caminho de asset inválido.',
+    item_not_found: 'Item não encontrado.',
+    avatar_not_found: 'Live Avatar não encontrado.',
+    report_unavailable: 'Serviço de denúncia temporariamente indisponível.',
+    invalid_json: 'Corpo JSON inválido.',
+    missing_reason: 'Campo obrigatório ausente: reason.',
+    invalid_item_id: 'ID do item inválido.',
+    asset_not_found: 'Asset não encontrado.',
+    preview_not_available: 'Preview indisponível.',
+    archive_unavailable: 'Arquivo .zip do pacote indisponível.',
+    unknown_endpoint: 'Endpoint da API v1 desconhecido.'
+  }
+};
+
+function resolveLang(req, u) {
+  const qLang = String((u && u.searchParams && u.searchParams.get('lang')) || '').trim().toLowerCase();
+  if (qLang.startsWith('pt')) return 'pt';
+  if (qLang.startsWith('en')) return 'en';
+  const hdr = String((req && req.headers && req.headers['accept-language']) || '').toLowerCase();
+  if (hdr.startsWith('pt')) return 'pt';
+  return 'en';
+}
+
+function msg(lang, key) {
+  return (MESSAGES[lang] && MESSAGES[lang][key]) || MESSAGES.en[key] || key;
+}
+
 function setCorsHeaders(res) {
   if (!res || typeof res.setHeader !== 'function') return;
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -267,6 +325,8 @@ function createPublicApiHandler(deps) {
       return true;
     }
 
+    const lang = resolveLang(req, u);
+
     if ((p === '/api/v1' || p === '/api/v1/health') && req.method === 'GET') {
       const db = getDb();
       const allThemes = (db.files || []).filter(f => f.kind === 'theme' && f.theme);
@@ -334,20 +394,20 @@ function createPublicApiHandler(deps) {
     if ((p === '/api/v1/themes' || p === '/api/v1/avatars' || p === '/api/v1/upload') && req.method === 'POST') {
       const rl = checkUploadRateLimit(getClientIp, req);
       if (!rl.ok) {
-        return publicJson(res, 429, { ok: false, error: rl.error });
+        return publicJson(res, 429, { ok: false, error: msg(lang, 'rate_limit') });
       }
       if (!isStorageReady()) {
-        return publicJson(res, 503, { ok: false, error: 'Store storage is temporarily unavailable.' });
+        return publicJson(res, 503, { ok: false, error: msg(lang, 'storage_unavailable') });
       }
 
       const rawName = u.searchParams.get('name') || ('package-' + Date.now() + '.zip');
       const safeName = path.basename(String(rawName)).replace(/[^a-zA-Z0-9._-]/g, '_') || ('package-' + Date.now() + '.zip');
       const body = await readBody(req, MAX_UPLOAD_BYTES);
       if (!body || !body.length) {
-        return publicJson(res, 400, { ok: false, error: 'Empty request body. Send a .zip binary payload.' });
+        return publicJson(res, 400, { ok: false, error: msg(lang, 'empty_body') });
       }
       if (body.length < 4 || body[0] !== 0x50 || body[1] !== 0x4B) {
-        return publicJson(res, 400, { ok: false, error: 'Invalid archive. Expected a .zip file.' });
+        return publicJson(res, 400, { ok: false, error: msg(lang, 'invalid_zip') });
       }
 
       // Validate theme.json before persisting to storage
@@ -357,14 +417,14 @@ function createPublicApiHandler(deps) {
         if (!job.theme) {
           return publicJson(res, 400, {
             ok: false,
-            error: 'Invalid package: missing or unreadable theme.json',
+            error: msg(lang, 'invalid_theme_json'),
             details: job.errors || []
           });
         }
         if (p === '/api/v1/avatars' && !isLiveAvatarTheme(job.theme)) {
           return publicJson(res, 400, {
             ok: false,
-            error: 'Package does not contain a liveavatar widget.'
+            error: msg(lang, 'missing_liveavatar')
           });
         }
       } finally {
@@ -376,11 +436,11 @@ function createPublicApiHandler(deps) {
       let zipFileId = null;
       let zipMsgId = null;
       try {
-        const msg = await sendToStorage(body, safeName, null, '📦 ' + safeName);
-        zipFileId = msg && msg.document && msg.document.file_id;
-        zipMsgId = msg && msg.message_id;
+        const msgRes = await sendToStorage(body, safeName, null, '📦 ' + safeName);
+        zipFileId = msgRes && msgRes.document && msgRes.document.file_id;
+        zipMsgId = msgRes && msgRes.message_id;
       } catch (e) {
-        return publicJson(res, 502, { ok: false, error: 'Failed to persist package in storage.' });
+        return publicJson(res, 502, { ok: false, error: msg(lang, 'storage_persist_failed') });
       }
 
       const entry = await ingest(body, safeName, null, zipFileId, { ownedZip: true });
@@ -402,17 +462,17 @@ function createPublicApiHandler(deps) {
       try {
         id = decodeURIComponent(reportMatch[2]);
       } catch (_) {
-        return publicJson(res, 400, { ok: false, error: 'Invalid item id.' });
+        return publicJson(res, 400, { ok: false, error: msg(lang, 'invalid_item_id') });
       }
       const entry = findThemeEntry(id);
       if (!entry || entry.kind !== 'theme' || !entry.theme) {
-        return publicJson(res, 404, { ok: false, error: 'Item not found.' });
+        return publicJson(res, 404, { ok: false, error: msg(lang, 'item_not_found') });
       }
       if (kind === 'avatars' && !isLiveAvatarTheme(entry.theme)) {
-        return publicJson(res, 404, { ok: false, error: 'Avatar not found.' });
+        return publicJson(res, 404, { ok: false, error: msg(lang, 'avatar_not_found') });
       }
       if (!isStorageReady()) {
-        return publicJson(res, 503, { ok: false, error: 'Report service temporarily unavailable.' });
+        return publicJson(res, 503, { ok: false, error: msg(lang, 'report_unavailable') });
       }
       if (typeof deps.checkReportRateLimit === 'function') {
         const rl = deps.checkReportRateLimit(req, entry.id);
@@ -425,11 +485,11 @@ function createPublicApiHandler(deps) {
       try {
         payload = JSON.parse(rawBody.toString('utf8') || '{}');
       } catch (_) {
-        return publicJson(res, 400, { ok: false, error: 'Invalid JSON body.' });
+        return publicJson(res, 400, { ok: false, error: msg(lang, 'invalid_json') });
       }
       const reason = String(payload.reason || '').trim().slice(0, 100);
       if (!reason) {
-        return publicJson(res, 400, { ok: false, error: 'Missing required field: reason.' });
+        return publicJson(res, 400, { ok: false, error: msg(lang, 'missing_reason') });
       }
       const details = String(payload.details || '').trim().slice(0, 400);
       if (typeof deps.submitReport === 'function') {
@@ -447,18 +507,18 @@ function createPublicApiHandler(deps) {
         id = decodeURIComponent(assetMatch[2]);
         relAsset = decodeURIComponent(assetMatch[3]);
       } catch (_) {
-        return publicJson(res, 400, { ok: false, error: 'Invalid URL encoding.' });
+        return publicJson(res, 400, { ok: false, error: msg(lang, 'invalid_encoding') });
       }
       if (!relAsset || relAsset.includes('..') || relAsset.includes('\0')) {
-        return publicJson(res, 400, { ok: false, error: 'Invalid asset path.' });
+        return publicJson(res, 400, { ok: false, error: msg(lang, 'invalid_asset_path') });
       }
 
       const entry = findThemeEntry(id);
       if (!entry || entry.kind !== 'theme' || !entry.theme) {
-        return publicJson(res, 404, { ok: false, error: 'Item not found.' });
+        return publicJson(res, 404, { ok: false, error: msg(lang, 'item_not_found') });
       }
       if (kind === 'avatars' && !isLiveAvatarTheme(entry.theme)) {
-        return publicJson(res, 404, { ok: false, error: 'Avatar not found.' });
+        return publicJson(res, 404, { ok: false, error: msg(lang, 'avatar_not_found') });
       }
 
       const asset = findAsset(entry, relAsset);
@@ -480,7 +540,7 @@ function createPublicApiHandler(deps) {
           return sendBuffer(req, res, buf, mimeOf(relAsset), null, 86400);
         }
       }
-      return publicJson(res, 404, { ok: false, error: 'Asset not found.' });
+      return publicJson(res, 404, { ok: false, error: msg(lang, 'asset_not_found') });
     }
 
     const itemMatch = /^\/api\/v1\/(themes|avatars)\/([^/]+)(\/(download|preview))?$/.exec(p);
@@ -490,22 +550,22 @@ function createPublicApiHandler(deps) {
       try {
         id = decodeURIComponent(itemMatch[2]);
       } catch (_) {
-        return publicJson(res, 400, { ok: false, error: 'Invalid item id.' });
+        return publicJson(res, 400, { ok: false, error: msg(lang, 'invalid_item_id') });
       }
       const action = itemMatch[4] || 'info';
       const entry = findThemeEntry(id);
       if (!entry || entry.kind !== 'theme' || !entry.theme) {
-        return publicJson(res, 404, { ok: false, error: 'Item not found.' });
+        return publicJson(res, 404, { ok: false, error: msg(lang, 'item_not_found') });
       }
       if (kind === 'avatars' && !isLiveAvatarTheme(entry.theme)) {
-        return publicJson(res, 404, { ok: false, error: 'Avatar not found.' });
+        return publicJson(res, 404, { ok: false, error: msg(lang, 'avatar_not_found') });
       }
 
       if (action === 'preview') {
         const previewName = entry.theme.preview_image;
         const asset = previewName ? findAsset(entry, previewName) : null;
         if (!asset || !asset.fileId) {
-          return publicJson(res, 404, { ok: false, error: 'Preview not available.' });
+          return publicJson(res, 404, { ok: false, error: msg(lang, 'preview_not_available') });
         }
         const buf = await tgFile(asset.fileId);
         setCorsHeaders(res);
@@ -514,7 +574,7 @@ function createPublicApiHandler(deps) {
 
       if (action === 'download') {
         if (!entry.fileId) {
-          return publicJson(res, 404, { ok: false, error: 'Package archive unavailable.' });
+          return publicJson(res, 404, { ok: false, error: msg(lang, 'archive_unavailable') });
         }
         const buf = await tgFile(entry.fileId);
         setCorsHeaders(res);
@@ -527,7 +587,7 @@ function createPublicApiHandler(deps) {
       });
     }
 
-    return publicJson(res, 404, { ok: false, error: 'Unknown API v1 endpoint.' });
+    return publicJson(res, 404, { ok: false, error: msg(lang, 'unknown_endpoint') });
   };
 }
 

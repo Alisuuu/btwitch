@@ -70,3 +70,36 @@ curl -X POST "https://alive-bot-j126.onrender.com/api/v1/themes?name=my_theme.zi
   -H "Content-Type: application/zip" \
   --data-binary @my_theme.zip
 ```
+
+### Report a Theme or Avatar
+```bash
+curl -X POST "https://alive-bot-j126.onrender.com/api/v1/themes/<id>/report?lang=en" \
+  -H "Content-Type: application/json" \
+  -d '{"reason":"spam","details":"Optional details"}'
+```
+
+> **Localization (`?lang=pt` / `?lang=en`)**: Pass `?lang=pt` or `Accept-Language: pt` to receive error messages in Portuguese (defaults to English).
+
+---
+
+# Alive Store & Live Avatar — API Pública v1 (Português)
+
+API REST pública com CORS habilitado para consumir e publicar **Temas** e **Live Avatars**, sem expor tokens internos, dados do bot, backups ou rotas administrativas.
+
+**URL Base:** `https://alive-bot-j126.onrender.com/api/v1`
+
+## Endpoints
+- `GET /api/v1/health` — Status da API e contagem de temas/avatares
+- `GET /api/v1/themes` — Lista temas (`?type=theme|liveavatar`, `?q=`, `?author=`, `?offset=`, `?limit=`)
+- `GET /api/v1/themes/:id` — Detalhes do tema
+- `GET /api/v1/themes/:id/preview` — Imagem de preview
+- `GET /api/v1/themes/:id/download` — Download do `.zip`
+- `GET /api/v1/themes/:id/assets/:path` — Asset individual (PNG, WebP, GIF, MP4)
+- `POST /api/v1/themes?name=tema.zip` — Publicar `.zip` de tema (binário puro, máx. 50 MB)
+- `POST /api/v1/themes/:id/report` — Denunciar tema (`{"reason":"...", "details":"..."}`)
+- `GET /api/v1/avatars` — Lista apenas Live Avatars com URLs prontas (`idleUrl`, `talkingUrl`, `blinkUrl`, `expressions`)
+- `GET /api/v1/avatars/:id`, `/preview`, `/download`, `/assets/:path`
+- `POST /api/v1/avatars?name=avatar.zip` — Publicar `.zip` de Live Avatar
+- `POST /api/v1/avatars/:id/report` — Denunciar Live Avatar
+
+> **Idioma das respostas de erro**: adicione `?lang=pt` na URL ou envie o header `Accept-Language: pt` para receber mensagens de erro em português (padrão: inglês).

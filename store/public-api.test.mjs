@@ -254,4 +254,19 @@ function assertNoSensitiveData(text) {
   assertNoSensitiveData(resOk.result.text);
 }
 
+// 10. ?lang=pt returns Portuguese error messages while default/en returns English
+{
+  const resPt = makeMockRes();
+  const uPt = new URL('http://localhost/api/v1/themes/does_not_exist?lang=pt');
+  await handler({ method: 'GET', headers: {} }, resPt, uPt, uPt.pathname);
+  assert.equal(resPt.result.statusCode, 404);
+  assert.equal(resPt.result.json().error, 'Item não encontrado.');
+
+  const resEn = makeMockRes();
+  const uEn = new URL('http://localhost/api/v1/themes/does_not_exist?lang=en');
+  await handler({ method: 'GET', headers: {} }, resEn, uEn, uEn.pathname);
+  assert.equal(resEn.result.statusCode, 404);
+  assert.equal(resEn.result.json().error, 'Item not found.');
+}
+
 console.log('ALL public-api tests passed!');
