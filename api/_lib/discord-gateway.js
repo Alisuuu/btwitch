@@ -266,6 +266,7 @@ export class DiscordGateway {
             this.reconnectAttempts = 0;
           }, 20000);
           this._startPresenceRotation();
+          setTimeout(() => { if (this.connected) this._sendPresenceUpdate(); }, 5000);
         } else if (t === 'RESUMED') {
           this.connected = true;
           console.log('[discord-gateway] Sessão Discord restaurada com sucesso (RESUMED)!');
@@ -345,20 +346,77 @@ export class DiscordGateway {
     }, PRESENCE_ROTATE_INTERVAL_MS);
   }
 
-  _sendPresenceUpdate() {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      try {
-        const presence = this._buildPresence();
-        this.ws.send(JSON.stringify({
-          op: 3,
-          d: {
-            since: null,
-            ...presence,
-          },
-        }));
-      } catch (err) {
-        console.warn('[discord-gateway] Erro ao atualizar presence:', err.message);
-      }
+  async _generateAiStatus() {
+    const apiKey = (process.env.GROQ_API_KEY || process.env.AI_API_KEY || '').trim();
+    if (!apiKey) return null;
+    const baseUrl = (process.env.AI_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
+    const model = (process.env.AI_MODEL || 'qwen/qwen3.8-27b').trim();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          model,
+          temperature: 1.0,
+          max_tokens: 60,
+          messages: [
+            {
+              role: 'system',
+              content: 'Você é o Alive Bot, um bot de live da Twitch/Discord bem debochado, irônico e engraçado. Gere APENAS 1 frase curta em português para status do Discord (máximo 65 caracteres), sem aspas, sem hashtags, sem explicação.',
+            },
+            {
+              role: 'user',
+              content: 'Mande um status debochado inédito zoando o streamer, o chat, a mira ou o FPS da live.',
+            },
+          ],
+        }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      let text = String(data?.choices?.[0]?.message?.content || '')
+        .replace(/<think>[\s\S]*?<\/think>/gi, '')
+        .replace(/["'""'']/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!text || text.length < 4) return null;
+      if (text.length > 80) text = text.slice(0, 77).trim() + '...';
+      return text;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async _sendPresenceUpdate() {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    try {
+      const aiPhrase = await this._generateAiStatus();
+      const phrase = aiPhrase || this._pickRandomStatus();
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+      this.ws.send(JSON.stringify({
+        op: 3,
+        d: {
+          since: null,
+          status: 'online',
+          afk: false,
+          activities: [
+            {
+              name: 'Custom Status',
+              type: 4,
+              state: phrase,
+            },
+          ],
+        },
+      }));
+    } catch (err) {
+      console.warn('[discord-gateway] Erro ao atualizar presence:', err.message);
     }
   }
 
