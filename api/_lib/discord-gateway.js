@@ -16,24 +16,22 @@ const CLEAR_SESSION_CODES = new Set([4007, 4009]);
 
 const PRESENCE_ROTATE_INTERVAL_MS = 60 * 60 * 1000; // 1 hora
 
-// Pool de status debochados exibidos no perfil do bot a cada hora
+// Pool de status bem-humorados e leves exibidos no perfil do bot a cada hora
 const DISCORD_STATUS_POOL = [
-  'fingindo que não caiu o FPS da live',
-  'essa mira aí tá no modo pacifista?',
-  'julgando suas escolhas no chat 👀',
-  'segurando a live com fita isolante e fé',
-  'esperando o streamer acertar um tiro hoje',
-  'mais um dia carregando o streamer nas costas',
-  'procurando a skill do jogador até agora',
-  'de olho em quem só dá lurk e não manda um oi',
-  'confia que vai dar bom (não vai)',
-  'se a live cair não fui eu, foi o talento',
+  'segurando a live com café e playlist boa',
+  'de olho no chat só pelos memes 👀',
+  'esperando alguém mandar um !play decente',
   'tocando !audio n acredito nao charlene',
-  'alguém pediu !play ou o chat dormiu?',
-  'rodando a 60 FPS só pra humilhar',
-  'tomando café pra aguentar esse gameplay',
-  'não me @ no chat pra perguntar o óbvio',
-  'parabéns, conseguiu morrer de novo 🏆',
+  'mais um turno trabalhando de graça nesse chat',
+  'quem tá de lurk pode mandar pelo menos um oi',
+  'guardando os melhores clipes da live',
+  'modo soneca desativado, pode mandar comando',
+  'lendo o chat mais rápido que o streamer',
+  'organizando a fila de músicas sem cobrar taxa',
+  'tomando café pra acompanhar a resenha do chat',
+  'não me @ no chat à toa que eu tô em pausa pro café',
+  'vigilante oficial dos comandos !play e !audio',
+  'live no ar, chat acordado, bot trabalhando',
 ];
 
 export class DiscordGateway {
@@ -371,11 +369,11 @@ export class DiscordGateway {
           messages: [
             {
               role: 'system',
-              content: 'Você é o Alive Bot, um bot de live da Twitch/Discord bem debochado, irônico e engraçado. Gere APENAS 1 frase curta em português para status do Discord (máximo 65 caracteres), sem aspas, sem hashtags, sem explicação.',
+              content: 'Você é o Alive Bot, um bot de live da Twitch/Discord bem-humorado, irônico de forma leve e divertida. Gere APENAS 1 frase curta em português para status do Discord (máximo 65 caracteres), sem aspas, sem hashtags, sem explicação. NÃO fale sobre FPS, ping, lag, nem ataque ou ofenda o streamer ou ninguém.',
             },
             {
               role: 'user',
-              content: 'Mande um status debochado inédito zoando o streamer, o chat, a mira ou o FPS da live.',
+              content: 'Mande uma frase curta engraçada e leve sobre cuidar da live, música, café, memes ou resenha no chat.',
             },
           ],
         }),
