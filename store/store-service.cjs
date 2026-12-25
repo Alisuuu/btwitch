@@ -1241,10 +1241,10 @@ async function handleStoreApi(req, res, u, p) {
       const q = String(u.searchParams.get('q') || '').trim().toLowerCase();
       const page = Math.max(1, parseInt(u.searchParams.get('page') || '1', 10) || 1);
       const limit = Math.min(48, Math.max(1, parseInt(u.searchParams.get('limit') || '24', 10) || 24));
-      const cacheKey = `omarchy_themes_v2:${q}:${page}:${limit}`;
+      const cacheKey = `omarchy_themes_v3:${q}:${page}:${limit}`;
       let cached = memGet(cacheKey);
       if (cached) {
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=1800' });
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
         res.end(cached);
         return true;
       }
@@ -1276,7 +1276,7 @@ async function handleStoreApi(req, res, u, p) {
       const pageSlugs = filtered.slice(start, start + limit);
 
       const items = (await Promise.all(pageSlugs.map(async (slug) => {
-        const itemCacheKey = 'omarchy_slug_meta:' + slug;
+        const itemCacheKey = 'omarchy_slug_meta_v2:' + slug;
         const cBuf = memGet(itemCacheKey);
         if (cBuf) return JSON.parse(cBuf.toString('utf8'));
         try {
@@ -1292,7 +1292,16 @@ async function handleStoreApi(req, res, u, p) {
           const clean = repoName.replace(/^omarchy[-_]/i, '').replace(/[-_]theme$/i, '').replace(/[-_]+/g, ' ').trim();
           const title = clean.replace(/\b\w/g, c => c.toUpperCase()) || slug.replace(/-/g, ' ');
           const cdnMatch = pageHtml.match(/https:\/\/cdn\.themes\.omarchy\.org\/[^"'\s>]+?\.(?:webp|png|jpg|jpeg)/i);
-          const previewUrl = cdnMatch ? cdnMatch[0] : '';
+          let previewUrl = cdnMatch ? cdnMatch[0] : '';
+          try {
+            const bgHtml = await fetch(`https://github.com/${repo}/tree/HEAD/backgrounds`, {
+              headers: { 'User-Agent': 'Mozilla/5.0' }
+            }).then(r => r.ok ? r.text() : '');
+            const bgMatch = bgHtml && bgHtml.match(/"(backgrounds\/[^"]+\.(?:jpg|jpeg|png|webp))"/i);
+            if (bgMatch && bgMatch[1]) {
+              previewUrl = `https://raw.githubusercontent.com/${repo}/HEAD/` + bgMatch[1].split('/').map(encodeURIComponent).join('/');
+            }
+          } catch {}
           const obj = { slug, repo, name: title, author: owner, previewUrl };
           memSet(itemCacheKey, Buffer.from(JSON.stringify(obj), 'utf8'));
           return obj;
@@ -1303,7 +1312,7 @@ async function handleStoreApi(req, res, u, p) {
 
       const payload = JSON.stringify({ ok: true, total, page, limit, items });
       memSet(cacheKey, Buffer.from(payload, 'utf8'));
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=1800' });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
       res.end(payload);
       return true;
     }

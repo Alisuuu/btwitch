@@ -111,11 +111,36 @@
     return bottom >= height - 700;
   }
 
+  var omarchyMoreFetching = false;
+
   function maybeLoadMoreGrid() {
     if (!gridList.length) return;
     var guard = 0;
     while (gridNearBottom() && loadMoreGrid() && guard++ < 12) {
       /* continua enchendo a viewport enquanto houver cards */
+    }
+    if (state.tab === 'omarchy' && gridNearBottom() && !omarchyMoreFetching &&
+        window.ALIVE_ANIME && window.ALIVE_ANIME.loadMoreOmarchy) {
+      var totalOm = window.ALIVE_ANIME.getOmarchyTotal ? window.ALIVE_ANIME.getOmarchyTotal() : 0;
+      if (gridList.length < totalOm) {
+        omarchyMoreFetching = true;
+        window.ALIVE_ANIME.loadMoreOmarchy().then(function (added) {
+          omarchyMoreFetching = false;
+          if (state.tab !== 'omarchy' || !added || !added.length) return;
+          gridList = gridList.concat(added);
+          var html = cardChunkHtml(added);
+          if (html) {
+            var tpl = document.createElement('template');
+            tpl.innerHTML = html;
+            grid.appendChild(tpl.content);
+            gridPage = Math.ceil(gridList.length / GRID_PAGE_SIZE);
+            U.observeReveal(grid);
+          }
+          scheduleLoadMoreGrid();
+        }).catch(function () {
+          omarchyMoreFetching = false;
+        });
+      }
     }
   }
 
@@ -156,7 +181,12 @@
         ? cardChunkHtml(list.slice(0, GRID_PAGE_SIZE))
         : '<div class="empty"><b>' + U.esc(t('empty_title')) + '</b>' + U.esc(emptyMsg) + '</div>';
 
-      countEl.textContent = list.length === 1 ? t('count_one') : t('count_many', { n: list.length });
+      var displayTotal = list.length;
+      if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.getOmarchyTotal) {
+        var omTotal = window.ALIVE_ANIME.getOmarchyTotal();
+        if (omTotal > displayTotal) displayTotal = omTotal;
+      }
+      countEl.textContent = displayTotal === 1 ? t('count_one') : t('count_many', { n: displayTotal });
 
       U.observeReveal(grid);
       U.manageVideos(grid);
@@ -173,6 +203,8 @@
     var p = null;
     if (state.tab === 'alive' && window.ALIVE_ANIME) {
       p = window.ALIVE_ANIME.getItems().find(function (x) { return x.id === id; });
+    } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.getOmarchyItems) {
+      p = window.ALIVE_ANIME.getOmarchyItems().find(function (x) { return x.id === id; });
     }
     if (!p) p = window.ALIVE_HELPERS.byId(id);
     if (!p) return;
@@ -188,7 +220,7 @@
     if (badgeEl) badgeEl.innerHTML = U.badgeHtml(p);
 
     if (p.isAnime && window.ALIVE_ANIME) {
-      document.getElementById('modalCat').textContent = 'Alive Studio';
+      document.getElementById('modalCat').textContent = p.isOmarchy ? 'Omarchy Themes' : 'Alive Studio';
       document.getElementById('modalName').textContent = p.name;
       document.getElementById('modalTag').textContent = t('modal_subtitle_anime');
       document.getElementById('modalExtra').innerHTML = '';
@@ -377,7 +409,14 @@
   function closeProduct() {
     modal.classList.remove('open');
     document.body.style.overflow = '';
-    if (lastFocused && lastFocused.focus) lastFocused.focus();
+    if (window.ALIVE_ANIME && window.ALIVE_ANIME.resetModalForStandard) {
+      window.ALIVE_ANIME.resetModalForStandard();
+    }
+    var artEl = document.getElementById('modalArt');
+    if (artEl) artEl.innerHTML = '';
+    if (lastFocused && lastFocused.focus) {
+      try { lastFocused.focus({ preventScroll: true }); } catch (e) { lastFocused.focus(); }
+    }
   }
 
   /* ---------------- Init ---------------- */
@@ -409,9 +448,7 @@
         if (window.ALIVE_ANIME.resetToPresets) {
           window.ALIVE_ANIME.resetToPresets();
           render();
-        } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
-        window.ALIVE_ANIME.searchOmarchy('').then(render);
-      } else {
+        } else {
           window.ALIVE_ANIME.loadPresets().then(render);
         }
       } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
@@ -448,8 +485,6 @@
     function toggleSearch() {
       if (searchBar && searchBar.classList.contains('open')) {
         closeSearch();
-      } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
-        window.ALIVE_ANIME.searchOmarchy('').then(render);
       } else {
         openSearch();
       }
@@ -489,11 +524,46 @@
       });
     }
 
+    // Menu hambúrguer lateral
+    var navDrawer = document.getElementById('navDrawer');
+    var navDrawerBackdrop = document.getElementById('navDrawerBackdrop');
+    var btnMenuToggle = document.getElementById('btnMenuToggle');
+    var navDrawerClose = document.getElementById('navDrawerClose');
+    var headerActiveTab = document.getElementById('headerActiveTab');
+
+    function syncActiveTabLabel(btn) {
+      if (headerActiveTab && btn) {
+        headerActiveTab.textContent = btn.textContent.trim();
+      }
+    }
+    function openDrawer() {
+      if (!navDrawer) return;
+      navDrawer.classList.add('open');
+      navDrawer.setAttribute('aria-hidden', 'false');
+      if (navDrawerBackdrop) navDrawerBackdrop.classList.add('open');
+      if (btnMenuToggle) btnMenuToggle.setAttribute('aria-expanded', 'true');
+    }
+    function closeDrawer() {
+      if (!navDrawer) return;
+      navDrawer.classList.remove('open');
+      navDrawer.setAttribute('aria-hidden', 'true');
+      if (navDrawerBackdrop) navDrawerBackdrop.classList.remove('open');
+      if (btnMenuToggle) btnMenuToggle.setAttribute('aria-expanded', 'false');
+    }
+    if (btnMenuToggle) btnMenuToggle.addEventListener('click', function () {
+      if (navDrawer && navDrawer.classList.contains('open')) closeDrawer();
+      else openDrawer();
+    });
+    if (navDrawerClose) navDrawerClose.addEventListener('click', closeDrawer);
+    if (navDrawerBackdrop) navDrawerBackdrop.addEventListener('click', closeDrawer);
+
     // Abas de navegação
     document.querySelectorAll('.tab-btn[data-tab]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         document.querySelectorAll('.tab-btn[data-tab]').forEach(function (b) { b.classList.remove('active'); });
         btn.classList.add('active');
+        syncActiveTabLabel(btn);
+        closeDrawer();
         state.tab = btn.dataset.tab;
         state.q = '';
         if (searchEl) searchEl.value = '';
@@ -504,14 +574,10 @@
           if (window.ALIVE_ANIME) {
             if (window.ALIVE_ANIME.resetToPresets && window.ALIVE_ANIME.resetToPresets()) {
               render();
-            } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
-        window.ALIVE_ANIME.searchOmarchy('').then(render);
-      } else {
+            } else {
               window.ALIVE_ANIME.loadPresets().then(render);
             }
-          } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
-        window.ALIVE_ANIME.searchOmarchy('').then(render);
-      } else {
+          } else {
             render();
           }
         } else if (state.tab === 'omarchy') {
@@ -520,15 +586,11 @@
             var curOm = window.ALIVE_ANIME.getOmarchyItems ? window.ALIVE_ANIME.getOmarchyItems() : [];
             if (curOm.length) {
               render();
-            } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
-        window.ALIVE_ANIME.searchOmarchy('').then(render);
-      } else {
+            } else {
               grid.innerHTML = '<div class="empty"><b>Omarchy Themes</b>Carregando temas e wallpapers do GitHub...</div>';
               window.ALIVE_ANIME.loadOmarchy().then(render);
             }
-          } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
-        window.ALIVE_ANIME.searchOmarchy('').then(render);
-      } else {
+          } else {
             render();
           }
         } else if (state.tab === 'comunidade') {
@@ -561,9 +623,7 @@
           searchDebounce = setTimeout(function () {
             if (!state.q.trim()) {
               window.ALIVE_ANIME.searchOmarchy('').then(render);
-            } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
-        window.ALIVE_ANIME.searchOmarchy('').then(render);
-      } else {
+            } else {
               window.ALIVE_ANIME.searchOmarchy(state.q).then(render);
             }
           }, 320);
@@ -575,18 +635,14 @@
           searchDebounce = setTimeout(function () {
             if (!state.q.trim()) {
               resetSearch();
-            } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
-        window.ALIVE_ANIME.searchOmarchy('').then(render);
-      } else {
+            } else {
               window.ALIVE_ANIME.search(state.q).then(function (results) {
                 window.ALIVE_ANIME.setItems(results);
                 render();
               });
             }
           }, 280);
-        } else if (state.tab === 'omarchy' && window.ALIVE_ANIME && window.ALIVE_ANIME.searchOmarchy) {
-        window.ALIVE_ANIME.searchOmarchy('').then(render);
-      } else {
+        } else {
           render();
         }
       });
@@ -616,7 +672,8 @@
     modal.querySelector('.modal-backdrop').addEventListener('click', closeProduct);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        if (modal.classList.contains('open')) closeProduct();
+        if (navDrawer && navDrawer.classList.contains('open')) closeDrawer();
+        else if (modal.classList.contains('open')) closeProduct();
         else A.closeFallback();
       }
     });

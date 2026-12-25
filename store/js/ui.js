@@ -80,9 +80,9 @@
     // A. Comunidade: Tela de espera (vídeo loop real ou imagem como capa)
     if (p.standbyVideo) {
       if (isImageAsset(p.standbyVideo)) {
-        return '<img src="' + esc(p.standbyVideo) + '" alt="' + esc(t('preview_of', { name: p.name })) + '" loading="lazy">';
+        return '<img src="' + esc(p.standbyVideo) + '" alt="' + esc(t('preview_of', { name: p.name })) + '" loading="lazy" decoding="async">';
       }
-      return '<video class="preview-video" autoplay muted loop playsinline webkit-playsinline preload="auto" ' +
+      return '<video class="preview-video" autoplay muted loop playsinline webkit-playsinline preload="metadata" ' +
         (p.image ? 'poster="' + esc(p.image) + '" ' : '') +
         'src="' + esc(p.standbyVideo) + '"></video>';
     }
@@ -94,7 +94,7 @@
 
     // C. Pagos / Imagem estática
     if (p.image) {
-      return '<img src="' + esc(p.image) + '" alt="' + esc(t('preview_of', { name: p.name })) + '" loading="lazy">';
+      return '<img src="' + esc(p.image) + '" alt="' + esc(t('preview_of', { name: p.name })) + '" loading="lazy" decoding="async">';
     }
     try {
       if (window.AliveArt && window.AliveArt.html) {

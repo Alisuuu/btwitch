@@ -57,7 +57,7 @@
         ' Instalado direto no app Alive.',
       category: isLiveAvatar ? 'liveavatar' : 'tema',
       price: 0,
-      badge: 'new',
+      badge: (t.uploadedAt && (Date.now() - new Date(t.uploadedAt).getTime()) < 14 * 86400000) ? 'new' : null,
       featured: 96,
       salesCount: 0,
       releasedAt: dt(t.uploadedAt),

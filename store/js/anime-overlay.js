@@ -222,7 +222,7 @@
       description: item.overview || 'Overlay completo com banner e tela de espera pronto para o Alive.',
       category: 'tema',
       price: 0,
-      badge: 'new',
+      badge: null,
       size: '4 MB',
       version: '1.0',
       image: item.backdropUrl || item.posterUrl || (item.backdrop_path ? `${IMG_BASE}original${item.backdrop_path}` : null),
@@ -1122,7 +1122,7 @@
 
     const noneBtn = `<button type="button" class="logo-pick logo-pick-none ${!STATE.activeLogoUrl ? 'active' : ''}" data-url="">${t('anime_btn_no_logo')}</button>`;
     const listHtml = shown.map((url, i) => `
-      <img class="logo-pick ${STATE.activeLogoUrl === url ? 'active' : ''}" src="${proxyThumb(url, 'w300')}" data-url="${url}" alt="Logo ${i + 1}">
+      <img class="logo-pick ${STATE.activeLogoUrl === url ? 'active' : ''}" src="${proxyThumb(url, 'w300')}" loading="lazy" decoding="async" data-url="${url}" alt="Logo ${i + 1}">
     `).join('');
     const emptyHint = (!isLoading && !shown.length)
       ? `<span class="seg-loading-pill">${t('modal_no_logos')}</span>`
@@ -1324,6 +1324,12 @@
     STATE.activeProduct = null;
     const customOptions = document.getElementById('modalCustomOptions');
     if (customOptions) customOptions.style.display = 'none';
+    const bRow = document.getElementById('modalBackdropsRow');
+    if (bRow) bRow.innerHTML = '';
+    const sRow = document.getElementById('modalStandbyRow');
+    if (sRow) sRow.innerHTML = '';
+    const lRow = document.getElementById('modalLogosRow');
+    if (lRow) lRow.innerHTML = '';
 
     const backdropGroup = document.getElementById('segBackdropGroup');
     if (backdropGroup) backdropGroup.style.display = 'none';
@@ -1420,7 +1426,7 @@
       description: 'Tema Omarchy (' + item.repo + '). Escolha entre todos os wallpapers originais, defina o corte para Celular ou Tablet/iPad e baixe com cores do colors.toml.',
       category: 'tema',
       price: 0,
-      badge: 'new',
+      badge: null,
       size: '2 MB',
       version: '1.0',
       image: thumb,
@@ -1442,15 +1448,16 @@
 
   async function fetchOmarchyProducts(query, page) {
     try {
-      const qs = new URLSearchParams({ limit: '36', page: String(page || 1) });
+      const qs = new URLSearchParams({ limit: '24', page: String(page || 1), v: '3' });
       if (query) qs.set('q', query);
-      const res = await fetch('/api/omarchy/themes?' + qs.toString());
-      if (!res.ok) return [];
+      const res = await fetch('/api/omarchy/themes?' + qs.toString(), { cache: 'no-store' });
+      if (!res.ok) return { items: [], total: 0 };
       const data = await res.json();
       const list = Array.isArray(data.items) ? data.items : [];
-      return list.map(omarchyItemToProduct).filter(Boolean);
+      const total = Number(data.total) || list.length;
+      return { items: list.map(omarchyItemToProduct).filter(Boolean), total };
     } catch (e) {
-      return [];
+      return { items: [], total: 0 };
     }
   }
 
@@ -1458,16 +1465,24 @@
   let OMARCHY_SEARCH_ITEMS = [];
   let omarchySearchActive = false;
   let omarchyLoading = false;
+  let omarchyLoadingMore = false;
   let omarchyDone = false;
+  let omarchyPage = 1;
+  let omarchyTotal = 0;
+  let omarchySearchQuery = '';
+  let omarchySearchPage = 1;
+  let omarchySearchTotal = 0;
 
   async function loadOmarchy(forceRefresh) {
     if (!forceRefresh && omarchyDone && OMARCHY_ITEMS.length) return OMARCHY_ITEMS;
     if (omarchyLoading) return OMARCHY_ITEMS;
     omarchyLoading = true;
     try {
-      const items = await fetchOmarchyProducts('', 1);
-      if (items && items.length) {
-        OMARCHY_ITEMS = items;
+      const res = await fetchOmarchyProducts('', 1);
+      if (res.items && res.items.length) {
+        OMARCHY_ITEMS = res.items;
+        omarchyPage = 1;
+        omarchyTotal = res.total;
         omarchyDone = true;
       }
       return OMARCHY_ITEMS;
@@ -1481,12 +1496,45 @@
     if (!clean) {
       omarchySearchActive = false;
       OMARCHY_SEARCH_ITEMS = [];
+      omarchySearchQuery = '';
+      omarchySearchPage = 1;
+      omarchySearchTotal = 0;
       return OMARCHY_ITEMS;
     }
     omarchySearchActive = true;
-    const items = await fetchOmarchyProducts(clean, 1);
-    OMARCHY_SEARCH_ITEMS = items;
-    return items;
+    omarchySearchQuery = clean;
+    omarchySearchPage = 1;
+    const res = await fetchOmarchyProducts(clean, 1);
+    OMARCHY_SEARCH_ITEMS = res.items;
+    omarchySearchTotal = res.total;
+    return res.items;
+  }
+
+  async function loadMoreOmarchy() {
+    if (omarchyLoading || omarchyLoadingMore) return [];
+    const curList = omarchySearchActive ? OMARCHY_SEARCH_ITEMS : OMARCHY_ITEMS;
+    const curTotal = omarchySearchActive ? omarchySearchTotal : omarchyTotal;
+    if (curList.length >= curTotal) return [];
+    omarchyLoadingMore = true;
+    try {
+      const nextPage = (omarchySearchActive ? omarchySearchPage : omarchyPage) + 1;
+      const res = await fetchOmarchyProducts(omarchySearchActive ? omarchySearchQuery : '', nextPage);
+      if (!res.items || !res.items.length) return [];
+      const seen = new Set(curList.map(x => x.id));
+      const added = res.items.filter(x => !seen.has(x.id));
+      if (omarchySearchActive) {
+        omarchySearchPage = nextPage;
+        omarchySearchTotal = Math.max(omarchySearchTotal, res.total);
+        OMARCHY_SEARCH_ITEMS = OMARCHY_SEARCH_ITEMS.concat(added);
+      } else {
+        omarchyPage = nextPage;
+        omarchyTotal = Math.max(omarchyTotal, res.total);
+        OMARCHY_ITEMS = OMARCHY_ITEMS.concat(added);
+      }
+      return added;
+    } finally {
+      omarchyLoadingMore = false;
+    }
   }
 
   async function loadMoreCatalog() {
@@ -1561,7 +1609,9 @@
     resetToPresets: resetToPresets,
     loadOmarchy: loadOmarchy,
     searchOmarchy: searchOmarchy,
+    loadMoreOmarchy: loadMoreOmarchy,
     getOmarchyItems: function () { return omarchySearchActive ? OMARCHY_SEARCH_ITEMS : OMARCHY_ITEMS; },
+    getOmarchyTotal: function () { return omarchySearchActive ? omarchySearchTotal : omarchyTotal; },
     search: searchAnimes,
     getItems: function () { return STATE.items; },
     setItems: function (list) { searchMode = true; STATE.items = list; },
