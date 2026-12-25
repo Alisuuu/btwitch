@@ -14,12 +14,36 @@ const FATAL_CLOSE_CODES = new Set([4004, 4010, 4011, 4012, 4013, 4014]);
 // Códigos onde a sessão anterior não pode ser resumida e precisa de novo identify
 const CLEAR_SESSION_CODES = new Set([4007, 4009]);
 
+const PRESENCE_ROTATE_INTERVAL_MS = 60 * 60 * 1000; // 1 hora
+
+// Pool de status debochados exibidos no perfil do bot a cada hora
+const DISCORD_STATUS_POOL = [
+  'fingindo que não caiu o FPS da live',
+  'essa mira aí tá no modo pacifista?',
+  'julgando suas escolhas no chat 👀',
+  'segurando a live com fita isolante e fé',
+  'esperando o streamer acertar um tiro hoje',
+  'mais um dia carregando o streamer nas costas',
+  'procurando a skill do jogador até agora',
+  'de olho em quem só dá lurk e não manda um oi',
+  'confia que vai dar bom (não vai)',
+  'se a live cair não fui eu, foi o talento',
+  'tocando !audio n acredito nao charlene',
+  'alguém pediu !play ou o chat dormiu?',
+  'rodando a 60 FPS só pra humilhar',
+  'tomando café pra aguentar esse gameplay',
+  'não me @ no chat pra perguntar o óbvio',
+  'parabéns, conseguiu morrer de novo 🏆',
+];
+
 export class DiscordGateway {
   constructor(token) {
     this._explicitToken = token || '';
     this.ws = null;
     this.heartbeatTimer = null;
     this.reconnectTimer = null;
+    this.presenceTimer = null;
+    this.lastStatusIndex = -1;
     this.sequence = null;
     this.sessionId = null;
     this.resumeGatewayUrl = null;
@@ -70,6 +94,10 @@ export class DiscordGateway {
     if (this.readyTimer) {
       clearTimeout(this.readyTimer);
       this.readyTimer = null;
+    }
+    if (this.presenceTimer) {
+      clearInterval(this.presenceTimer);
+      this.presenceTimer = null;
     }
   }
 
@@ -237,6 +265,7 @@ export class DiscordGateway {
           this.readyTimer = setTimeout(() => {
             this.reconnectAttempts = 0;
           }, 20000);
+          this._startPresenceRotation();
         } else if (t === 'RESUMED') {
           this.connected = true;
           console.log('[discord-gateway] Sessão Discord restaurada com sucesso (RESUMED)!');
@@ -244,6 +273,8 @@ export class DiscordGateway {
           this.readyTimer = setTimeout(() => {
             this.reconnectAttempts = 0;
           }, 20000);
+          this._sendPresenceUpdate();
+          this._startPresenceRotation();
         }
         break;
     }
@@ -282,6 +313,55 @@ export class DiscordGateway {
     }
   }
 
+  _pickRandomStatus() {
+    if (DISCORD_STATUS_POOL.length <= 1) return DISCORD_STATUS_POOL[0] || '';
+    let idx = Math.floor(Math.random() * DISCORD_STATUS_POOL.length);
+    if (idx === this.lastStatusIndex) {
+      idx = (idx + 1) % DISCORD_STATUS_POOL.length;
+    }
+    this.lastStatusIndex = idx;
+    return DISCORD_STATUS_POOL[idx];
+  }
+
+  _buildPresence() {
+    const phrase = this._pickRandomStatus();
+    return {
+      status: 'online',
+      afk: false,
+      activities: [
+        {
+          name: 'Custom Status',
+          type: 4,
+          state: phrase,
+        },
+      ],
+    };
+  }
+
+  _startPresenceRotation() {
+    if (this.presenceTimer) clearInterval(this.presenceTimer);
+    this.presenceTimer = setInterval(() => {
+      this._sendPresenceUpdate();
+    }, PRESENCE_ROTATE_INTERVAL_MS);
+  }
+
+  _sendPresenceUpdate() {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      try {
+        const presence = this._buildPresence();
+        this.ws.send(JSON.stringify({
+          op: 3,
+          d: {
+            since: null,
+            ...presence,
+          },
+        }));
+      } catch (err) {
+        console.warn('[discord-gateway] Erro ao atualizar presence:', err.message);
+      }
+    }
+  }
+
   _identify() {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       try {
@@ -295,16 +375,7 @@ export class DiscordGateway {
               browser: 'alive-bot',
               device: 'alive-bot',
             },
-            presence: {
-              status: 'online',
-              afk: false,
-              activities: [
-                {
-                  name: 'Músicas e Lives na Twitch | !play',
-                  type: 0,
-                },
-              ],
-            },
+            presence: this._buildPresence(),
           },
         }));
       } catch (err) {
