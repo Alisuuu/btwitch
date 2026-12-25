@@ -119,9 +119,13 @@
     }
 
     const pal = p.omarchyPalette || null;
-    const frameCfg = pal
-      ? { enabled: true, border_color: pal.accent || '#ffffff', border_width: 3, corner_radius: 24, glow: true }
-      : { enabled: false, border_color: '#ffffff' };
+    const frameCfg = {
+      enabled: false,
+      border_color: (pal && pal.accent) || '#ffffff',
+      border_width: 0,
+      corner_radius: 0,
+      glow: false
+    };
     const chatTickerCfg = pal ? {
       enabled: true,
       format: 'json',
