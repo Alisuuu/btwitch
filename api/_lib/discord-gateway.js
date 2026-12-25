@@ -18,7 +18,7 @@ const PRESENCE_ROTATE_INTERVAL_MS = 60 * 60 * 1000; // 1 hora
 
 // Pool de status bem-humorados e leves exibidos no perfil do bot a cada hora
 const DISCORD_STATUS_POOL = [
-  'segurando a live com café e playlist boa',
+  'segurando a live com playlist boa e fé',
   'de olho no chat só pelos memes 👀',
   'esperando alguém mandar um !play decente',
   'tocando !audio n acredito nao charlene',
@@ -26,10 +26,9 @@ const DISCORD_STATUS_POOL = [
   'quem tá de lurk pode mandar pelo menos um oi',
   'guardando os melhores clipes da live',
   'modo soneca desativado, pode mandar comando',
-  'lendo o chat mais rápido que o streamer',
+  'lendo o chat na velocidade da luz',
   'organizando a fila de músicas sem cobrar taxa',
-  'tomando café pra acompanhar a resenha do chat',
-  'não me @ no chat à toa que eu tô em pausa pro café',
+  'não me @ no chat à toa que eu tô de folga',
   'vigilante oficial dos comandos !play e !audio',
   'live no ar, chat acordado, bot trabalhando',
 ];
@@ -354,6 +353,7 @@ export class DiscordGateway {
     const model = (process.env.AI_MODEL || 'qwen/qwen3.8-27b').trim();
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 8000);
+    const avoidLine = this.currentStatus ? ` Não repita nem pareça com: "${this.currentStatus}".` : '';
     try {
       const res = await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
@@ -364,16 +364,16 @@ export class DiscordGateway {
         signal: ctrl.signal,
         body: JSON.stringify({
           model,
-          temperature: 1.0,
+          temperature: 1.1,
           max_tokens: 60,
           messages: [
             {
               role: 'system',
-              content: 'Você é o Alive Bot, um bot de live da Twitch/Discord bem-humorado, irônico de forma leve e divertida. Gere APENAS 1 frase curta em português para status do Discord (máximo 65 caracteres), sem aspas, sem hashtags, sem explicação. NÃO fale sobre FPS, ping, lag, nem ataque ou ofenda o streamer ou ninguém.',
+              content: 'Você é o Alive Bot. Gere APENAS 1 frase curta em português para status do Discord (máximo 65 caracteres), com humor debochado, ácido na medida certa e criativo, sem direção (não ataque, não humilhe e não ofenda ninguém específico). Sem aspas, sem hashtags e sem explicação.',
             },
             {
               role: 'user',
-              content: 'Mande uma frase curta engraçada e leve sobre cuidar da live, música, café, memes ou resenha no chat.',
+              content: `Mande um status debochado e aleatório bem criativo.${avoidLine}`,
             },
           ],
         }),
