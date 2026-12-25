@@ -44,6 +44,8 @@ export class DiscordGateway {
     this.reconnectTimer = null;
     this.presenceTimer = null;
     this.lastStatusIndex = -1;
+    this.currentStatus = '';
+    this.lastManualRotateAt = 0;
     this.sequence = null;
     this.sessionId = null;
     this.resumeGatewayUrl = null;
@@ -326,6 +328,7 @@ export class DiscordGateway {
 
   _buildPresence() {
     const phrase = this._pickRandomStatus();
+    this.currentStatus = phrase;
     return {
       status: 'online',
       afk: false,
@@ -394,12 +397,26 @@ export class DiscordGateway {
     }
   }
 
+  async rotateStatusNow() {
+    if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      return { ok: false, error: 'Discord gateway offline' };
+    }
+    const now = Date.now();
+    if (now - this.lastManualRotateAt < 15000) {
+      return { ok: true, status: this.currentStatus, cached: true };
+    }
+    this.lastManualRotateAt = now;
+    const phrase = await this._sendPresenceUpdate();
+    return { ok: true, status: phrase || this.currentStatus };
+  }
+
   async _sendPresenceUpdate() {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return null;
     try {
       const aiPhrase = await this._generateAiStatus();
       const phrase = aiPhrase || this._pickRandomStatus();
-      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return null;
+      this.currentStatus = phrase;
       this.ws.send(JSON.stringify({
         op: 3,
         d: {
@@ -415,8 +432,10 @@ export class DiscordGateway {
           ],
         },
       }));
+      return phrase;
     } catch (err) {
       console.warn('[discord-gateway] Erro ao atualizar presence:', err.message);
+      return null;
     }
   }
 

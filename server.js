@@ -162,9 +162,14 @@ const server = http.createServer(async (req, res) => {
         uptime: process.uptime(),
         bot: botService?.connected ? 'online' : (botService?.running ? 'connecting' : 'offline'),
         discord: discordGateway?.connected ? 'online' : 'disabled',
+        discordStatusText: discordGateway?.currentStatus || null,
         channels: botService ? Array.from(botService.channels) : [],
         store: storeService.getStoreStatus(),
       });
+    }
+    if (url.pathname === '/api/discord/rotate-status') {
+      const result = await discordGateway.rotateStatusNow();
+      return json(res, result.ok ? 200 : 503, result);
     }
     if (await storeService.handleStoreRequest(req, res, url)) {
       return;
