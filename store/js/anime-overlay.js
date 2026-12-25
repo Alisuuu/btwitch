@@ -159,7 +159,7 @@
         enabled: STATE.standbyEnabled,
         type: STATE.standbyEnabled ? 'video' : '',
         file: STATE.standbyEnabled ? 'standby.mp4' : '',
-        title: STATE.standbyEnabled ? 'Aguarde um momento' : '',
+        title: '',
         subtitle: ''
       },
       widgets: widgets
@@ -599,29 +599,7 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      // Ponto ciano pulsante
-      const pulse = 0.5 + 0.5 * Math.sin((progress || 0) * Math.PI * 2);
-      ctx.shadowBlur = 14;
-      ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';
-      ctx.fillStyle = '#ffffff';
-      ctx.globalAlpha = 0.6 + 0.4 * pulse;
-      ctx.beginPath();
-      ctx.arc(960, centerY - 60, 7 + 2 * pulse, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1.0;
-
-      // Texto simples estrito: "Aguarde um momento" / "Please wait a moment"
-      ctx.shadowColor = 'rgba(255, 255, 255, 0.55)';
-      ctx.shadowBlur = 20;
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 52px Sora, Inter, sans-serif';
-      ctx.fillText(t('standby_wait'), 960, centerY);
-      ctx.shadowBlur = 0;
-
-      // Rodapé (sem branding "ALIVE STUDIO")
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-      ctx.font = '600 16px Sora, Inter, sans-serif';
-      ctx.fillText(t('anime_btn_standby').toUpperCase(), 960, 1010);
+      // Cena de espera limpa (sem texto embutido — o texto é adicionado direto no app)
     }
 
     // Renderiza frame inicial
@@ -953,7 +931,7 @@
         standby: {
           enabled: STATE.standbyEnabled,
           file: STATE.standbyEnabled ? (standbyFile || 'standby.mp4') : '',
-          title: STATE.standbyEnabled ? 'Aguarde um momento' : '',
+          title: '',
           subtitle: '',
           type: STATE.standbyEnabled ? (standbyType || 'video') : ''
         },
