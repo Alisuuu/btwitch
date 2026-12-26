@@ -131,18 +131,18 @@
       format: 'json',
       name: p.name,
       content: JSON.stringify({
-        style: 'gradient',
-        fillColor: pal.bg || '#14161D',
-        fillOpacity: 94,
-        gradientEnabled: true,
-        gradientColor2: pal.dark_bg || pal.bg || '#0B0D12',
-        borderWidthDp: 1.6,
-        borderColor: pal.accent || '#A78BFA',
-        cornerRadiusDp: 20,
-        glowEnabled: true,
-        textColor: pal.fg || '#ECEFF2',
-        showAvatar: true,
-        showUsername: true
+        style: 'advanced',
+        message: {
+          background: pal.bg || '#14161D',
+          opacity: 0.94,
+          radius: 2,
+          gradient: { enabled: true, colors: [pal.bg || '#14161D', pal.dark_bg || pal.bg || '#0B0D12'] },
+          border: { enabled: true, color: pal.accent || '#A78BFA', width: 1.5 },
+          shadow: { enabled: true, blur: 6, opacity: 0.45 }
+        },
+        username: { visible: true, color: pal.accent || '#A78BFA', bold: true },
+        text: { color: pal.fg || '#ECEFF2' },
+        avatar: { visible: true }
       })
     } : undefined;
 
