@@ -22,6 +22,7 @@
     activeLogoUrl: null,
     activeBackdropUrl: null,
     activeStandbyUrl: null,
+    allBackdrops: [],
     standbyEnabled: true,
     device: 'celular',
     bannerPosition: 'bottom',
@@ -782,7 +783,29 @@
         }
       }
 
-      // 3b. Cor dominante para o Chat Flutuante (JSON sem baixar imagem)
+      // 3b. Extra wallpapers for scene backgrounds (up to 8 images inside backgrounds/)
+      const extraBackgroundFiles = [];
+      const bgPoolRaw = (Array.isArray(STATE.allBackdrops) && STATE.allBackdrops.length)
+        ? STATE.allBackdrops
+        : (STATE.activeBackdropUrl ? [STATE.activeBackdropUrl] : []);
+      const bgPool = Array.from(new Set(bgPoolRaw.filter(Boolean))).slice(0, 8);
+      for (let bi = 0; bi < bgPool.length; bi++) {
+        const bgUrl = bgPool[bi];
+        try {
+          const fetchUrl = (typeof proxyThumb === 'function') ? proxyThumb(bgUrl, 'original') : bgUrl;
+          const resp = await fetch(fetchUrl);
+          if (!resp.ok) continue;
+          const bBlob = await resp.blob();
+          if (!bBlob || !bBlob.size) continue;
+          const cleanUrl = String(bgUrl).split('?')[0].toLowerCase();
+          const ext = cleanUrl.endsWith('.png') ? 'png' : (cleanUrl.endsWith('.webp') ? 'webp' : 'jpg');
+          const relPath = `backgrounds/bg_${bi + 1}.${ext}`;
+          zip.file(relPath, bBlob);
+          extraBackgroundFiles.push(relPath);
+        } catch (e) {}
+      }
+
+      // 3c. Cor dominante para o Chat Flutuante (JSON sem baixar imagem)
       let chatTickerCfg = null;
       const cropMode = STATE.chatCropMode || 'dominant';
       if (cropMode !== 'none' && STATE.activeBackdropUrl) {
@@ -942,6 +965,7 @@
         },
         viewport: viewport,
         widgets: widgets,
+        ...(extraBackgroundFiles.length ? { backgrounds: extraBackgroundFiles } : {}),
         ...(chatTickerCfg ? { chat_ticker: chatTickerCfg } : {})
       };
 
@@ -1286,10 +1310,12 @@
     if (STATE.activeProduct !== p) return; // Modal foi fechado ou trocado
 
     if (backdrops && backdrops.length) {
+      STATE.allBackdrops = backdrops.slice();
       STATE.activeBackdropUrl = backdrops[0];
       renderBackdropSelector(backdrops, false);
       renderStandbySelector(backdrops, false);
     } else {
+      STATE.allBackdrops = Array.isArray(initialBackdrops) ? initialBackdrops.slice() : [];
       renderBackdropSelector(initialBackdrops, false);
       renderStandbySelector(initialBackdrops, false);
     }
