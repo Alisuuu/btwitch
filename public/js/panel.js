@@ -564,6 +564,7 @@ function switchTab(name) {
     ia: pt(l, 'tab_ia_full'),
     config: pt(l, 'tab_config_full_title'),
     discord: pt(l, 'tab_discord_full'),
+    docs: pt(l, 'tab_docs_full'),
   };
   const currentBadge = $('#topbarCurrentTabBadge');
   if (currentBadge && tabTitles[name]) {
@@ -577,8 +578,54 @@ function switchTab(name) {
   if (name === 'timers') renderTimers(store.state);
   if (name === 'log') renderEvents(store.state);
   if (name === 'discord') syncDiscordTab();
+  if (name === 'docs') renderDocsTab();
 
   setTimeout(updateTabsScrollIndicators, 120);
+}
+
+function renderDocsTab() {
+  const listEl = $('#docsCommandsList');
+  const countEl = $('#docsCmdCount');
+  const searchEl = $('#docsSearch');
+  if (!listEl) return;
+
+  const paint = () => {
+    const q = String(searchEl?.value || '').trim().toLowerCase();
+    const filtered = COMMANDS.filter((c) => {
+      if (!q) return true;
+      const hay = `${c.cmd} ${(c.aliases || []).join(' ')} ${c.desc} ${c.usage} ${c.who}`.toLowerCase();
+      return hay.includes(q);
+    });
+    if (countEl) countEl.textContent = String(filtered.length);
+    listEl.innerHTML = filtered.map((c) => {
+      const aliases = (c.aliases || []).length ? `<span style="color:var(--muted);font-size:11px;">(${c.aliases.map(esc).join(', ')})</span>` : '';
+      const whoBadge = c.who === 'mod'
+        ? '<span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(245,158,11,0.18);color:#fbbf24;font-weight:700;">MOD / STREAMER</span>'
+        : '<span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(34,197,94,0.18);color:#4ade80;font-weight:700;">TODOS</span>';
+      return `<div style="padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:rgba(0,0,0,0.22);display:grid;gap:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div><code style="font-weight:700;color:#38bdf8;">${esc(c.cmd)}</code> ${aliases}</div>
+          ${whoBadge}
+        </div>
+        <div style="font-size:12.5px;color:var(--text);">${esc(c.desc)}</div>
+        <div style="font-size:11.5px;color:var(--muted);">Uso: <code>${esc(c.usage || c.cmd)}</code></div>
+      </div>`;
+    }).join('') || '<div class="empty">Nenhum comando encontrado para esse filtro.</div>';
+
+    $$('#tab-docs .docs-section').forEach((sec) => {
+      if (sec.querySelector('#docsCommandsList')) {
+        sec.style.display = '';
+        return;
+      }
+      sec.style.display = !q || sec.textContent.toLowerCase().includes(q) || filtered.length > 0 ? '' : 'none';
+    });
+  };
+
+  if (searchEl && !searchEl._docsBound) {
+    searchEl._docsBound = true;
+    searchEl.addEventListener('input', paint);
+  }
+  paint();
 }
 
 function initNavDrawer() {
@@ -2492,6 +2539,7 @@ function setLanguagePreference(rawLang) {
     ia: pt(l, 'tab_ia_full'),
     config: pt(l, 'tab_config_full_title'),
     discord: pt(l, 'tab_discord_full'),
+    docs: pt(l, 'tab_docs_full'),
   };
   if ($('#topbarCurrentTabBadge') && tabTitles[activeTab]) {
     $('#topbarCurrentTabBadge').textContent = tabTitles[activeTab];

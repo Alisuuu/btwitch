@@ -22,6 +22,8 @@ export const PANEL_DICT = {
     tab_config_short: 'Config',
     tab_discord_full: 'Discord Live',
     tab_discord_short: 'Discord',
+    tab_docs_full: 'Documentação',
+    tab_docs_short: 'Docs',
     logout_btn: 'Sair da Conta',
     lang_label: 'Idioma',
 
@@ -320,6 +322,8 @@ export const PANEL_DICT = {
     tab_config_short: 'Settings',
     tab_discord_full: 'Discord Live',
     tab_discord_short: 'Discord',
+    tab_docs_full: 'Documentation',
+    tab_docs_short: 'Docs',
     logout_btn: 'Sign Out',
     lang_label: 'Language',
 
@@ -618,6 +622,8 @@ export const PANEL_DICT = {
     tab_config_short: 'Config',
     tab_discord_full: 'Discord Live',
     tab_discord_short: 'Discord',
+    tab_docs_full: 'Documentación',
+    tab_docs_short: 'Docs',
     logout_btn: 'Cerrar sesión',
     lang_label: 'Idioma',
 

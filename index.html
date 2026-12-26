@@ -143,6 +143,11 @@
         <span class="drawer-item-text" data-i18n="tab_discord_full">DISCORD LIVE</span>
         <span class="drawer-dot"></span>
       </div>
+      <div class="drawer-item tab" data-tab="docs" id="drawerTabDocsBtn" role="button" tabindex="0">
+        <span class="drawer-icon" data-icon="file-text" data-size="20"></span>
+        <span class="drawer-item-text" data-i18n="tab_docs_full">DOCUMENTAÇÃO</span>
+        <span class="drawer-dot"></span>
+      </div>
     </div>
   </aside>
 </div>
@@ -1441,6 +1446,71 @@ Transmissão: {url}</textarea>
       </div>
     </div>
 
+  </div>
+</section>
+
+<!-- Documentação Completa do Bot -->
+<section class="panel" id="tab-docs">
+  <div class="card">
+    <div class="card-head">
+      <h2>
+        <span data-icon="file-text" data-size="18"></span>
+        <span>Documentação Completa — Alive Bot</span>
+      </h2>
+      <span class="count" id="docsCmdCount">0</span>
+    </div>
+    <p class="hint">Guia rápido de todos os comandos, variáveis, automações de chat, IA e permissões do Alive Bot.</p>
+    <div style="margin-top: 10px;">
+      <input type="search" id="docsSearch" placeholder="Filtrar documentação ou comando (ex: followage, sorteio, automod, tts, count)..." style="width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); background: rgba(0,0,0,0.3); color: var(--white); font-size: 13px; box-sizing: border-box;">
+    </div>
+  </div>
+
+  <div class="card docs-section">
+    <div class="card-head">
+      <h2><span>Lista de Comandos do Chat</span></h2>
+    </div>
+    <p class="hint">Todos os comandos nativos disponíveis no chat. Aliases funcionam da mesma forma que o comando principal.</p>
+    <div id="docsCommandsList" style="display: grid; gap: 8px; margin-top: 10px;"></div>
+  </div>
+
+  <div class="card docs-section">
+    <div class="card-head">
+      <h2><span>Variáveis para Comandos Personalizados &amp; Temporizadores</span></h2>
+    </div>
+    <p class="hint">Use estas variáveis ao criar comandos com <code>!addcom &lt;nome&gt; &lt;resposta&gt;</code> ou nos Temporizadores:</p>
+    <div style="display: grid; gap: 6px; margin-top: 8px; font-size: 13px; line-height: 1.5;">
+      <div><code>{user}</code> — Nome de exibição de quem usou o comando.</div>
+      <div><code>{target}</code> ou <code>$(1)</code> — Primeiro argumento após o comando (sem <code>@</code>), ou quem chamou se vazio.</div>
+      <div><code>{args}</code> — Todo o texto digitado após o comando.</div>
+      <div><code>{count}</code> ou <code>$(count)</code> — Contador automático por comando (incrementa +1 a cada uso, ideal para <code>!mortes</code>).</div>
+      <div><code>{random:a|b|c}</code> / <code>{random:1-100}</code> — Escolhe uma opção ou número aleatório.</div>
+      <div><code>{canal}</code>, <code>{np}</code>, <code>{fila}</code>, <code>{tocadas}</code> — Nome do canal, música atual, tamanho da fila e total tocado.</div>
+    </div>
+  </div>
+
+  <div class="card docs-section">
+    <div class="card-head">
+      <h2><span>Inteligência Artificial (!ia / @alivebot1)</span></h2>
+    </div>
+    <p class="hint">A IA responde conversando no chat e executa comandos automaticamente respeitando o nível de quem pediu:</p>
+    <div style="display: grid; gap: 6px; margin-top: 8px; font-size: 13px; line-height: 1.5;">
+      <div><strong>Qualquer pessoa:</strong> <code>!play</code>, <code>!followage</code>, <code>!uptime</code>, <code>!accountage</code>, <code>!title</code> (consulta), <code>!clip</code>, <code>!lurk</code>, <code>!unlurk</code>, <code>!vanish</code> e <code>!entrar</code>.</div>
+      <div><strong>Mod / SuperMod / Streamer:</strong> todos os comandos acima + <code>!title &lt;novo&gt;</code>, <code>!categoria</code>, <code>!so</code>, <code>!permit</code>, <code>!automod</code>, <code>!sorteio</code>, <code>!addcom</code>, <code>!delcom</code>, <code>!skip</code>, <code>!remover</code>, <code>!pausar</code>, <code>!seguir</code>, <code>!vol</code>, <code>!limpar</code>, <code>!parar</code> e <code>!sortear</code>.</div>
+      <div><strong>TTS:</strong> peça para falar/cantar em voz alta (ex.: <code>!ia fale ... em voz alta</code>) para emitir <code>!tts</code>.</div>
+    </div>
+  </div>
+
+  <div class="card docs-section">
+    <div class="card-head">
+      <h2><span>Avisos Automáticos, Timers 24/7, AutoMod e Sorteios</span></h2>
+    </div>
+    <div style="display: grid; gap: 8px; margin-top: 8px; font-size: 13px; line-height: 1.55;">
+      <div><strong>Follows, Subs e Raids:</strong> O servidor anuncia automaticamente no chat novos follows (via Twitch API a cada 15s), subs, resubs, gift subs e raids (via <code>USERNOTICE</code>).</div>
+      <div><strong>Temporizadores 24/7:</strong> Além do painel web, o servidor executa os temporizadores configurados mesmo com a aba fechada, respeitando o intervalo e o mínimo de linhas no chat.</div>
+      <div><strong>AutoMod:</strong> Ative com <code>!automod links on</code> ou <code>!automod caps on</code>. Mods/VIPs são imunes; use <code>!permit @usuário</code> para liberar 1 link por 60s.</div>
+      <div><strong>Sorteio de Viewers:</strong> Use <code>!sorteio iniciar [prêmio]</code> para abrir, os viewers digitam <code>!entrar</code>, e um mod usa <code>!sorteio sortear</code> para escolher o vencedor (ou <code>!sorteio cancelar</code>).</div>
+      <div><strong>Permissões da Conta:</strong> Para <code>!followage</code>, <code>!clip</code>, <code>!vanish</code>, <code>!so</code> e avisos de follow funcionarem na API da Twitch, reconecte sua conta Twitch no painel ao atualizar.</div>
+    </div>
   </div>
 </section>
 
