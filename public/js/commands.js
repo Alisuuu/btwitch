@@ -20,6 +20,17 @@ export const COMMANDS = [
   { id: 'delcom',   cmd: '!delcom',    aliases: [],                         who: 'mod', desc: 'Apagar comando personalizado', usage: '!delcom <nome>' },
   { id: 'ia',       cmd: '!ia',        aliases: ['!ai'],                    who: 'all', desc: 'Pergunta para a IA (ou !ia on/off)', usage: '!ia <pergunta> | !ia on | !ia off' },
   { id: 'category', cmd: '!categoria', aliases: ['!cat', '!game', '!jogo', '!category', '!setgame', '!setcategory'], who: 'mod', desc: 'Trocar a categoria/jogo da live na Twitch', usage: '!categoria <nome do jogo>' },
+  { id: 'followage',  cmd: '!followage',  aliases: ['!seguindo', '!follow'],                who: 'all', desc: 'Ver há quanto tempo alguém segue o canal', usage: '!followage [@usuário]' },
+  { id: 'uptime',     cmd: '!uptime',     aliases: ['!tempo', '!online'],                   who: 'all', desc: 'Ver há quanto tempo a live está no ar', usage: '!uptime' },
+  { id: 'title',      cmd: '!title',      aliases: ['!titulo', '!título'],                  who: 'all', desc: 'Ver ou trocar o título da live (mod/streamer troca)', usage: '!title [novo título]' },
+  { id: 'so',         cmd: '!so',         aliases: ['!shoutout', '!salve'],                 who: 'mod', desc: 'Divulgar outro streamer no chat', usage: '!so <@canal>' },
+  { id: 'accountage', cmd: '!accountage', aliases: ['!conta', '!criada'],                   who: 'all', desc: 'Ver quando a conta Twitch foi criada', usage: '!accountage [@usuário]' },
+  { id: 'clip',       cmd: '!clip',       aliases: ['!clipe'],                              who: 'all', desc: 'Criar um clipe do momento atual da live', usage: '!clip' },
+  { id: 'lurk',       cmd: '!lurk',       aliases: [],                                      who: 'all', desc: 'Avisar que vai ficar de lurk na live', usage: '!lurk' },
+  { id: 'unlurk',     cmd: '!unlurk',     aliases: [],                                      who: 'all', desc: 'Avisar que voltou do lurk', usage: '!unlurk' },
+  { id: 'vanish',     cmd: '!vanish',     aliases: ['!limparme'],                           who: 'all', desc: 'Limpar suas próprias mensagens no chat (1s timeout)', usage: '!vanish' },
+  { id: 'permit',     cmd: '!permit',     aliases: ['!permitir'],                           who: 'mod', desc: 'Liberar um usuário para enviar link por 60s', usage: '!permit <@usuário>' },
+  { id: 'automod',    cmd: '!automod',    aliases: [],                                      who: 'mod', desc: 'Configurar filtros automáticos (links, caps, on/off)', usage: '!automod <on|off|links|caps> [on|off]' },
 ];
 
 export function buildSystemPrompt(customPersonality = '', lang = 'pt') {
@@ -246,17 +257,71 @@ function isUrl(s) {
   return /^https?:\/\//i.test(s) || /^(www\.)?(youtube\.com|youtu\.be)\//i.test(s);
 }
 
-export function fillVars(text, msgOrUser, s) {
-  const userName = (typeof msgOrUser === 'string' ? msgOrUser : msgOrUser?.displayName) || s.config.channel || 'pessoal';
-  return String(text || '')
-    .replaceAll('{user}', userName)
-    .replaceAll('{canal}', s.config.channel || '-')
-    .replaceAll('{np}', s.now ? s.now.title : '—')
-    .replaceAll('{fila}', String(s.queue.length))
-    .replaceAll('{tocadas}', String(s.stats.played || 0));
+export function fmtDuration(ms, lang = 'pt') {
+  const secTotal = Math.max(0, Math.floor(Number(ms || 0) / 1000));
+  const years = Math.floor(secTotal / (365 * 86400));
+  const months = Math.floor((secTotal % (365 * 86400)) / (30 * 86400));
+  const days = Math.floor((secTotal % (30 * 86400)) / 86400);
+  const hours = Math.floor((secTotal % 86400) / 3600);
+  const mins = Math.floor((secTotal % 3600) / 60);
+  const secs = secTotal % 60;
+  const l = normalizeLang(lang);
+  const unit = (n, ptS, ptP, enS, enP, esS, esP) => {
+    if (l === 'en') return `${n} ${n === 1 ? enS : enP}`;
+    if (l === 'es') return `${n} ${n === 1 ? esS : esP}`;
+    return `${n} ${n === 1 ? ptS : ptP}`;
+  };
+  const parts = [];
+  if (years) parts.push(unit(years, 'ano', 'anos', 'year', 'years', 'año', 'años'));
+  if (months) parts.push(unit(months, 'mês', 'meses', 'month', 'months', 'mes', 'meses'));
+  if (days) parts.push(unit(days, 'dia', 'dias', 'day', 'days', 'día', 'días'));
+  if (hours && parts.length < 3) parts.push(unit(hours, 'hora', 'horas', 'hour', 'hours', 'hora', 'horas'));
+  if (mins && parts.length < 3) parts.push(unit(mins, 'minuto', 'minutos', 'minute', 'minutes', 'minuto', 'minutos'));
+  if (!parts.length) parts.push(unit(secs, 'segundo', 'segundos', 'second', 'seconds', 'segundo', 'segundos'));
+  if (parts.length === 1) return parts[0];
+  const conj = l === 'en' ? ' and ' : (l === 'es' ? ' y ' : ' e ');
+  return parts.slice(0, -1).join(', ') + conj + parts.at(-1);
 }
 
-export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchAi, setCategory }) {
+export function fillVars(text, msgOrUser, s, extra = {}) {
+  const userName = (typeof msgOrUser === 'string' ? msgOrUser : msgOrUser?.displayName) || s.config?.channel || 'pessoal';
+  const argsList = Array.isArray(extra.args) ? extra.args : [];
+  const rawTarget = String(argsList[0] || '').replace(/^@/, '').trim();
+  const target = rawTarget || userName;
+  const argsJoined = argsList.join(' ').trim();
+  const countVal = String(extra.count ?? 0);
+
+  let out = String(text || '')
+    .replaceAll('{user}', userName)
+    .replaceAll('{canal}', s.config?.channel || '-')
+    .replaceAll('{np}', s.now ? s.now.title : '—')
+    .replaceAll('{fila}', String(s.queue?.length || 0))
+    .replaceAll('{tocadas}', String(s.stats?.played || 0))
+    .replaceAll('{target}', target)
+    .replaceAll('$(1)', target)
+    .replaceAll('{args}', argsJoined)
+    .replaceAll('{count}', countVal)
+    .replaceAll('$(count)', countVal);
+
+  out = out.replace(/\{random:([^}]+)\}/gi, (_, spec) => {
+    const trimmed = String(spec || '').trim();
+    const rangeMatch = trimmed.match(/^(-?\d+)\s*-\s*(-?\d+)$/);
+    if (rangeMatch) {
+      const a = Number(rangeMatch[1]);
+      const b = Number(rangeMatch[2]);
+      const min = Math.min(a, b);
+      const max = Math.max(a, b);
+      return String(Math.floor(Math.random() * (max - min + 1)) + min);
+    }
+    const choices = trimmed.split('|').map((x) => x.trim()).filter(Boolean);
+    if (choices.length) return choices[Math.floor(Math.random() * choices.length)];
+    return '';
+  });
+
+  return out;
+}
+
+export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchAi, setCategory, twitchApi }) {
   const lastAny = new Map();   // userId -> ts (cooldown global)
   const lastKey = new Map();   // userId:cmd -> ts (cooldown por comando/usuário)
   const lastWarn = new Map();  // aviso de cooldown já enviado
@@ -264,6 +329,62 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
   const aiHistory = [];
   const seenMsgIds = new Set();
   const recentSent = [];
+  const permittedUsers = new Map(); // login -> expiresAtMs
+
+  function getTwitchAuth() {
+    const cfg = store.state?.config || {};
+    let token = String(cfg.twitchToken || '').replace(/^oauth:/i, '').trim();
+    if (!token && typeof window !== 'undefined') {
+      try { token = String(localStorage.getItem('alive.token') || '').replace(/^oauth:/i, '').trim(); } catch {}
+    }
+    const clientId = String(cfg.twitchClientId || '04ajnvlju5loqchkmzfl7v622veib6').trim();
+    const broadcasterId = String(cfg.twitchBroadcasterId || '').trim();
+    const channel = String(cfg.channel || '').replace(/^#/, '').trim().toLowerCase();
+    return { token, clientId, broadcasterId, channel };
+  }
+
+  async function helixFetch(path, opts = {}) {
+    if (typeof twitchApi === 'function') {
+      return await twitchApi(path, opts, getTwitchAuth());
+    }
+    const { token, clientId } = getTwitchAuth();
+    if (!token || !clientId) return { ok: false, status: 401, data: null, reason: 'no_token' };
+    try {
+      const res = await fetch(`https://api.twitch.tv/helix${path}`, {
+        method: opts.method || 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Client-Id': clientId,
+          ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+      });
+      const json = await res.json().catch(() => null);
+      return { ok: res.ok, status: res.status, data: json };
+    } catch (e) {
+      return { ok: false, status: 0, data: null, error: e.message };
+    }
+  }
+
+  async function resolveUserId(loginOrId) {
+    const clean = String(loginOrId || '').replace(/^@/, '').trim().toLowerCase();
+    if (!clean) return null;
+    const r = await helixFetch(`/users?login=${encodeURIComponent(clean)}`);
+    if (r.ok && r.data?.data?.[0]) return r.data.data[0];
+    return null;
+  }
+
+  async function resolveBroadcasterId() {
+    const auth = getTwitchAuth();
+    if (auth.broadcasterId) return auth.broadcasterId;
+    if (!auth.channel) return '';
+    const u = await resolveUserId(auth.channel);
+    if (u?.id) {
+      store.update((st) => { st.config.twitchBroadcasterId = String(u.id); });
+      return String(u.id);
+    }
+    return '';
+  }
 
   const curLang = () => normalizeLang(store.state?.config?.language);
   const L = (pt, en, es) => {
@@ -1423,11 +1544,443 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     return send(`@${msg.displayName} ${textReply}`);
   }
 
+  async function cmdFollowage(args, msg) {
+    if (!cooldownOk(msg, 'followage', 5)) return;
+    const targetLogin = String(args[0] || msg.login || msg.displayName || '').replace(/^@/, '').trim().toLowerCase();
+    const targetDisplay = args[0] ? String(args[0]).replace(/^@/, '') : msg.displayName;
+    const { token, channel } = getTwitchAuth();
+    if (!channel) return;
+
+    if (token || typeof twitchApi === 'function') {
+      const broadcasterId = await resolveBroadcasterId();
+      const targetUser = await resolveUserId(targetLogin);
+      if (broadcasterId && targetUser?.id) {
+        if (String(targetUser.id) === String(broadcasterId)) {
+          return send(L(
+            `@${targetDisplay}, você é o próprio dono do canal!`,
+            `@${targetDisplay}, you own this channel!`,
+            `@${targetDisplay}, ¡tú eres el dueño del canal!`
+          ));
+        }
+        const r = await helixFetch(`/channels/followers?broadcaster_id=${encodeURIComponent(broadcasterId)}&user_id=${encodeURIComponent(targetUser.id)}`);
+        if (r.ok) {
+          const f = r.data?.data?.[0];
+          if (!f || !f.followed_at) {
+            return send(L(
+              `@${targetDisplay} ainda não segue @${channel}.`,
+              `@${targetDisplay} is not following @${channel} yet.`,
+              `@${targetDisplay} aún no sigue a @${channel}.`
+            ));
+          }
+          const diff = Date.now() - new Date(f.followed_at).getTime();
+          return send(L(
+            `@${targetDisplay} segue @${channel} há ${fmtDuration(diff, 'pt')}!`,
+            `@${targetDisplay} has been following @${channel} for ${fmtDuration(diff, 'en')}!`,
+            `@${targetDisplay} sigue a @${channel} desde hace ${fmtDuration(diff, 'es')}!`
+          ));
+        }
+      }
+    }
+
+    // Fallback público via decapi quando sem token/escopo moderator:read:followers
+    try {
+      const res = await fetch(`https://decapi.me/twitch/followage/${encodeURIComponent(channel)}/${encodeURIComponent(targetLogin)}`);
+      if (res.ok) {
+        const txt = (await res.text()).trim();
+        if (txt && !/not following/i.test(txt) && !/error/i.test(txt)) {
+          return send(L(
+            `@${targetDisplay} segue @${channel} há ${txt}!`,
+            `@${targetDisplay} has been following @${channel} for ${txt}!`,
+            `@${targetDisplay} sigue a @${channel} desde hace ${txt}!`
+          ));
+        }
+        if (/not following/i.test(txt)) {
+          return send(L(
+            `@${targetDisplay} ainda não segue @${channel}.`,
+            `@${targetDisplay} is not following @${channel} yet.`,
+            `@${targetDisplay} aún no sigue a @${channel}.`
+          ));
+        }
+      }
+    } catch {}
+    return send(L(
+      `Não consegui consultar o tempo de follow agora, @${msg.displayName}.`,
+      `Could not check followage right now, @${msg.displayName}.`,
+      `No pude consultar el followage ahora, @${msg.displayName}.`
+    ));
+  }
+
+  async function cmdUptime(args, msg) {
+    if (!cooldownOk(msg, 'uptime', 5)) return;
+    const { token, channel } = getTwitchAuth();
+    if (!channel) return;
+
+    if (token || typeof twitchApi === 'function') {
+      const r = await helixFetch(`/streams?user_login=${encodeURIComponent(channel)}`);
+      if (r.ok) {
+        const s = r.data?.data?.[0];
+        if (!s || !s.started_at) {
+          return send(L(
+            `@${channel} está offline no momento.`,
+            `@${channel} is currently offline.`,
+            `@${channel} está offline en este momento.`
+          ));
+        }
+        const diff = Date.now() - new Date(s.started_at).getTime();
+        return send(L(
+          `@${channel} está ao vivo há ${fmtDuration(diff, 'pt')}!`,
+          `@${channel} has been live for ${fmtDuration(diff, 'en')}!`,
+          `@${channel} lleva en vivo ${fmtDuration(diff, 'es')}!`
+        ));
+      }
+    }
+
+    try {
+      const res = await fetch(`https://decapi.me/twitch/uptime/${encodeURIComponent(channel)}`);
+      if (res.ok) {
+        const txt = (await res.text()).trim();
+        if (/offline/i.test(txt)) {
+          return send(L(`@${channel} está offline no momento.`, `@${channel} is currently offline.`, `@${channel} está offline en este momento.`));
+        }
+        if (txt && !/error/i.test(txt)) {
+          return send(L(
+            `@${channel} está ao vivo há ${txt}!`,
+            `@${channel} has been live for ${txt}!`,
+            `@${channel} lleva en vivo ${txt}!`
+          ));
+        }
+      }
+    } catch {}
+    return send(L(`Não consegui consultar o uptime agora, @${msg.displayName}.`, `Could not check uptime right now, @${msg.displayName}.`, `No pude consultar el uptime ahora, @${msg.displayName}.`));
+  }
+
+  async function cmdTitle(args, msg) {
+    const newTitle = args.join(' ').trim();
+    const { token, channel } = getTwitchAuth();
+    if (!channel) return;
+
+    if (!newTitle) {
+      if (!cooldownOk(msg, 'title', 5)) return;
+      if (token || typeof twitchApi === 'function') {
+        const broadcasterId = await resolveBroadcasterId();
+        if (broadcasterId) {
+          const r = await helixFetch(`/channels?broadcaster_id=${encodeURIComponent(broadcasterId)}`);
+          if (r.ok && r.data?.data?.[0]?.title) {
+            return send(L(
+              `Título atual: "${r.data.data[0].title}"`,
+              `Current title: "${r.data.data[0].title}"`,
+              `Título actual: "${r.data.data[0].title}"`
+            ));
+          }
+        }
+      }
+      try {
+        const res = await fetch(`https://decapi.me/twitch/title/${encodeURIComponent(channel)}`);
+        if (res.ok) {
+          const txt = (await res.text()).trim();
+          if (txt && !/error/i.test(txt)) {
+            return send(L(`Título atual: "${txt}"`, `Current title: "${txt}"`, `Título actual: "${txt}"`));
+          }
+        }
+      } catch {}
+      return;
+    }
+
+    if (!canUserRun('mod', msg)) {
+      return send(L(
+        `Apenas moderadores ou o streamer podem alterar o título, @${msg.displayName}.`,
+        `Only mods or the streamer can change the title, @${msg.displayName}.`,
+        `Solo moderadores o el streamer pueden cambiar el título, @${msg.displayName}.`
+      ));
+    }
+
+    if (!token && typeof twitchApi !== 'function') {
+      return send(L(
+        `Conecte sua conta Twitch no painel para trocar o título pelo chat, @${msg.displayName}.`,
+        `Connect your Twitch account in the panel to change the title from chat, @${msg.displayName}.`,
+        `Conecta tu cuenta de Twitch en el panel para cambiar el título desde el chat, @${msg.displayName}.`
+      ));
+    }
+    const broadcasterId = await resolveBroadcasterId();
+    if (!broadcasterId) return;
+    const r = await helixFetch(`/channels?broadcaster_id=${encodeURIComponent(broadcasterId)}`, {
+      method: 'PATCH',
+      body: { title: newTitle.slice(0, 140) },
+    });
+    if (r.ok) {
+      return send(L(
+        `Título alterado para: "${newTitle.slice(0, 140)}"`,
+        `Title updated to: "${newTitle.slice(0, 140)}"`,
+        `Título actualizado a: "${newTitle.slice(0, 140)}"`
+      ));
+    }
+    return send(L(
+      `Não foi possível alterar o título (verifique permissões do token), @${msg.displayName}.`,
+      `Could not update the title (check token scopes), @${msg.displayName}.`,
+      `No se pudo cambiar el título (revisa permisos del token), @${msg.displayName}.`
+    ));
+  }
+
+  async function cmdSo(args, msg) {
+    const target = String(args[0] || '').replace(/^@/, '').trim().toLowerCase();
+    if (!target) {
+      return send(L(
+        `@${msg.displayName}, use: !so <@canal>`,
+        `@${msg.displayName}, use: !so <@channel>`,
+        `@${msg.displayName}, usa: !so <@canal>`
+      ));
+    }
+    if (!cooldownOk(msg, 'so', 3)) return;
+
+    const { token } = getTwitchAuth();
+    let gameName = '';
+    let display = target;
+    if (token || typeof twitchApi === 'function') {
+      const targetUser = await resolveUserId(target);
+      if (targetUser?.id) {
+        display = targetUser.display_name || target;
+        const chRes = await helixFetch(`/channels?broadcaster_id=${encodeURIComponent(targetUser.id)}`);
+        if (chRes.ok && chRes.data?.data?.[0]?.game_name) {
+          gameName = chRes.data.data[0].game_name;
+        }
+        const broadcasterId = await resolveBroadcasterId();
+        if (broadcasterId && String(targetUser.id) !== String(broadcasterId)) {
+          helixFetch(
+            `/chat/shoutouts?from_broadcaster_id=${encodeURIComponent(broadcasterId)}&to_broadcaster_id=${encodeURIComponent(targetUser.id)}&moderator_id=${encodeURIComponent(broadcasterId)}`,
+            { method: 'POST' }
+          ).catch(() => {});
+        }
+      }
+    }
+
+    const gameSuffix = gameName
+      ? L(` (jogando ${gameName})`, ` (playing ${gameName})`, ` (jugando ${gameName})`)
+      : '';
+    return send(L(
+      `Salve para @${display}! Sigam lá: https://twitch.tv/${target}${gameSuffix}`,
+      `Shoutout to @${display}! Go follow: https://twitch.tv/${target}${gameSuffix}`,
+      `¡Saludo para @${display}! Síganlo en https://twitch.tv/${target}${gameSuffix}`
+    ));
+  }
+
+  async function cmdAccountage(args, msg) {
+    if (!cooldownOk(msg, 'accountage', 5)) return;
+    const targetLogin = String(args[0] || msg.login || msg.displayName || '').replace(/^@/, '').trim().toLowerCase();
+    const targetDisplay = args[0] ? String(args[0]).replace(/^@/, '') : msg.displayName;
+    const { token } = getTwitchAuth();
+
+    if (token || typeof twitchApi === 'function') {
+      const u = await resolveUserId(targetLogin);
+      if (u?.created_at) {
+        const diff = Date.now() - new Date(u.created_at).getTime();
+        return send(L(
+          `@${targetDisplay} criou a conta há ${fmtDuration(diff, 'pt')}.`,
+          `@${targetDisplay}'s account was created ${fmtDuration(diff, 'en')} ago.`,
+          `La cuenta de @${targetDisplay} fue creada hace ${fmtDuration(diff, 'es')}.`
+        ));
+      }
+    }
+    try {
+      const res = await fetch(`https://decapi.me/twitch/accountage/${encodeURIComponent(targetLogin)}`);
+      if (res.ok) {
+        const txt = (await res.text()).trim();
+        if (txt && !/error/i.test(txt)) {
+          return send(L(
+            `@${targetDisplay} criou a conta há ${txt}.`,
+            `@${targetDisplay}'s account was created ${txt} ago.`,
+            `La cuenta de @${targetDisplay} fue creada hace ${txt}.`
+          ));
+        }
+      }
+    } catch {}
+    return send(L(`Não consegui consultar a idade da conta agora, @${msg.displayName}.`, `Could not check account age right now, @${msg.displayName}.`, `No pude consultar la edad de la cuenta ahora, @${msg.displayName}.`));
+  }
+
+  async function cmdClip(args, msg) {
+    if (!cooldownOk(msg, 'clip', 15)) return;
+    const { token } = getTwitchAuth();
+    if (!token && typeof twitchApi !== 'function') {
+      return send(L(
+        `Conecte sua conta Twitch no painel para criar clipes pelo chat, @${msg.displayName}.`,
+        `Connect your Twitch account in the panel to create clips from chat, @${msg.displayName}.`,
+        `Conecta tu cuenta de Twitch en el panel para crear clips desde el chat, @${msg.displayName}.`
+      ));
+    }
+    const broadcasterId = await resolveBroadcasterId();
+    if (!broadcasterId) return;
+    const r = await helixFetch(`/clips?broadcaster_id=${encodeURIComponent(broadcasterId)}`, { method: 'POST' });
+    if (r.ok && r.data?.data?.[0]?.id) {
+      const url = r.data.data[0].edit_url
+        ? r.data.data[0].edit_url.replace(/\/edit$/, '')
+        : `https://clips.twitch.tv/${r.data.data[0].id}`;
+      return send(L(
+        `Clipe criado por @${msg.displayName}: ${url}`,
+        `Clip created by @${msg.displayName}: ${url}`,
+        `Clip creado por @${msg.displayName}: ${url}`
+      ));
+    }
+    return send(L(
+      `Não foi possível criar o clipe agora (a live precisa estar online e o token ter escopo clips:edit), @${msg.displayName}.`,
+      `Could not create clip right now (stream must be live and token needs clips:edit scope), @${msg.displayName}.`,
+      `No se pudo crear el clip ahora (el stream debe estar en vivo y el token necesita clips:edit), @${msg.displayName}.`
+    ));
+  }
+
+  function cmdLurk(args, msg) {
+    if (!cooldownOk(msg, 'lurk', 10)) return;
+    return send(L(
+      `Valeu pelo lurk, @${msg.displayName}! Fica à vontade e obrigado pelo apoio!`,
+      `Thanks for the lurk, @${msg.displayName}! Enjoy the stream!`,
+      `¡Gracias por el lurk, @${msg.displayName}! ¡Ponte cómodo y gracias por el apoyo!`
+    ));
+  }
+
+  function cmdUnlurk(args, msg) {
+    if (!cooldownOk(msg, 'unlurk', 10)) return;
+    return send(L(
+      `Bem-vindo(a) de volta do lurk, @${msg.displayName}!`,
+      `Welcome back from lurk, @${msg.displayName}!`,
+      `¡Bienvenido(a) de vuelta del lurk, @${msg.displayName}!`
+    ));
+  }
+
+  async function cmdVanish(args, msg) {
+    if (canUserRun('mod', msg)) {
+      return send(L(
+        `@${msg.displayName}, moderadores e o streamer não podem usar !vanish.`,
+        `@${msg.displayName}, mods and the streamer cannot use !vanish.`,
+        `@${msg.displayName}, moderadores y el streamer no pueden usar !vanish.`
+      ));
+    }
+    if (!cooldownOk(msg, 'vanish', 10)) return;
+    const { token } = getTwitchAuth();
+    if ((!token && typeof twitchApi !== 'function') || !msg.userId) return;
+    const broadcasterId = await resolveBroadcasterId();
+    if (!broadcasterId) return;
+    await helixFetch(
+      `/moderation/bans?broadcaster_id=${encodeURIComponent(broadcasterId)}&moderator_id=${encodeURIComponent(broadcasterId)}`,
+      {
+        method: 'POST',
+        body: { data: { user_id: String(msg.userId), duration: 1, reason: '!vanish' } },
+      }
+    );
+  }
+
+  function cmdPermit(args, msg) {
+    const target = String(args[0] || '').replace(/^@/, '').trim().toLowerCase();
+    if (!target) {
+      return send(L(
+        `@${msg.displayName}, use: !permit <@usuário>`,
+        `@${msg.displayName}, use: !permit <@user>`,
+        `@${msg.displayName}, usa: !permit <@usuario>`
+      ));
+    }
+    permittedUsers.set(target, Date.now() + 60_000);
+    return send(L(
+      `@${target} tem permissão para enviar 1 link nos próximos 60 segundos.`,
+      `@${target} is permitted to post 1 link for the next 60 seconds.`,
+      `@${target} tiene permiso para enviar 1 enlace durante los próximos 60 segundos.`
+    ));
+  }
+
+  function cmdAutomod(args, msg) {
+    const sub = String(args[0] || '').toLowerCase();
+    const val = String(args[1] || '').toLowerCase();
+    const am = store.state?.config?.automod || { enabled: false, links: false, caps: false, blockedWords: [], timeoutSec: 10 };
+    if (!sub || sub === 'status') {
+      return send(L(
+        `AutoMod: ${am.enabled ? 'ON' : 'OFF'} | links: ${am.links ? 'ON' : 'OFF'} | caps: ${am.caps ? 'ON' : 'OFF'}`,
+        `AutoMod: ${am.enabled ? 'ON' : 'OFF'} | links: ${am.links ? 'ON' : 'OFF'} | caps: ${am.caps ? 'ON' : 'OFF'}`,
+        `AutoMod: ${am.enabled ? 'ON' : 'OFF'} | links: ${am.links ? 'ON' : 'OFF'} | caps: ${am.caps ? 'ON' : 'OFF'}`
+      ));
+    }
+    const boolVal = val ? !['off', '0', 'false', 'desligar', 'desativar'].includes(val) : null;
+    if (sub === 'on' || sub === 'off') {
+      const next = sub === 'on';
+      store.update((st) => {
+        st.config.automod = { ...am, enabled: next };
+      });
+      return send(L(
+        `AutoMod ${next ? 'ativado' : 'desativado'} por @${msg.displayName}.`,
+        `AutoMod ${next ? 'enabled' : 'disabled'} by @${msg.displayName}.`,
+        `AutoMod ${next ? 'activado' : 'desactivado'} por @${msg.displayName}.`
+      ));
+    }
+    if (sub === 'links' || sub === 'caps') {
+      const next = boolVal !== null ? boolVal : !am[sub];
+      store.update((st) => {
+        st.config.automod = { ...am, enabled: true, [sub]: next };
+      });
+      return send(L(
+        `Filtro de ${sub} ${next ? 'ativado' : 'desativado'} por @${msg.displayName}.`,
+        `${sub} filter ${next ? 'enabled' : 'disabled'} by @${msg.displayName}.`,
+        `Filtro de ${sub} ${next ? 'activado' : 'desactivado'} por @${msg.displayName}.`
+      ));
+    }
+  }
+
+  async function checkAutomod(text, msg) {
+    const am = store.state?.config?.automod;
+    if (!am?.enabled) return false;
+    if (canUserRun('vip', msg)) return false; // streamer, mods e VIPs são imunes
+    const login = String(msg.login || msg.displayName || '').toLowerCase();
+
+    let reason = '';
+    if (am.links && /(https?:\/\/|www\.|[a-z0-9-]+\.(com|net|org|tv|gg|br|io|xyz)(\/|$))/i.test(text)) {
+      const exp = permittedUsers.get(login) || 0;
+      if (Date.now() < exp) {
+        permittedUsers.delete(login);
+      } else {
+        reason = L('links não permitidos', 'links not allowed', 'enlaces no permitidos');
+      }
+    }
+    if (!reason && am.caps && text.length >= 16) {
+      const letters = text.replace(/[^a-zA-ZÀ-ÿ]/g, '');
+      if (letters.length >= 12) {
+        const upper = letters.replace(/[^A-ZÀ-Ý]/g, '').length;
+        if (upper / letters.length >= 0.78) {
+          reason = L('excesso de CAPS', 'excessive CAPS', 'exceso de MAYÚSCULAS');
+        }
+      }
+    }
+    if (!reason && Array.isArray(am.blockedWords) && am.blockedWords.length) {
+      const lower = text.toLowerCase();
+      if (am.blockedWords.some((w) => w && lower.includes(w))) {
+        reason = L('palavra bloqueada', 'blocked word', 'palabra bloqueada');
+      }
+    }
+    if (!reason) return false;
+
+    const { token } = getTwitchAuth();
+    const timeoutSec = Math.max(1, Number(am.timeoutSec) || 10);
+    if ((token || typeof twitchApi === 'function') && msg.userId) {
+      const broadcasterId = await resolveBroadcasterId();
+      if (broadcasterId) {
+        await helixFetch(
+          `/moderation/bans?broadcaster_id=${encodeURIComponent(broadcasterId)}&moderator_id=${encodeURIComponent(broadcasterId)}`,
+          {
+            method: 'POST',
+            body: { data: { user_id: String(msg.userId), duration: timeoutSec, reason } },
+          }
+        );
+      }
+    }
+    send(L(
+      `@${msg.displayName}, sua mensagem foi moderada (${reason}).`,
+      `@${msg.displayName}, your message was moderated (${reason}).`,
+      `@${msg.displayName}, tu mensaje fue moderado (${reason}).`
+    ));
+    return true;
+  }
+
   const handlers = {
     play: cmdPlay, skip: cmdSkip, queue: cmdQueue, np: cmdNp, vol: cmdVol,
     pause: cmdPause, resume: cmdResume, stop: cmdStop, remove: cmdRemove,
     clear: cmdClear, shuffle: cmdShuffle, help: cmdHelp, ping: cmdPing,
     addcom: cmdAddcom, delcom: cmdDelcom, ia: cmdIa, category: cmdCategory,
+    followage: cmdFollowage, uptime: cmdUptime, title: cmdTitle, so: cmdSo,
+    accountage: cmdAccountage, clip: cmdClip, lurk: cmdLurk, unlurk: cmdUnlurk,
+    vanish: cmdVanish, permit: cmdPermit, automod: cmdAutomod,
   };
 
   const MUSIC_CMD_IDS = new Set([
@@ -1446,7 +1999,6 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     const escapedNick = botNick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const mentionRe = new RegExp(`(^|\\s)@(?:${escapedNick}|alivebot1?)\\b[:,]?`, 'ig');
     const isMention = mentionRe.test(text);
-    if (!text.startsWith('!') && !isMention) return;
 
     // Deduplicação de mensagens Twitch pelo messageId
     if (msg.messageId) {
@@ -1457,6 +2009,10 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
         seenMsgIds.delete(first);
       }
     }
+
+    if (await checkAutomod(text, msg)) return;
+
+    if (!text.startsWith('!') && !isMention) return;
 
     if (isMention && !text.startsWith('!')) {
       const cleaned = text.replace(mentionRe, ' ').replace(/\s+/g, ' ').trim();
@@ -1505,7 +2061,14 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
       const perm = custom.perm || (custom.modsOnly ? 'mod' : 'all');
       if (!canUserRun(perm, msg)) return;
       if (!cooldownOk(msg, name, Number(custom.cd) || 10)) return;
-      return send(fillVars(custom.text, msg, store.state));
+      let nextCount = Number(custom.count) || 0;
+      if (/\{count\}|\$\(count\)/i.test(custom.text || '')) {
+        nextCount += 1;
+        store.update((st) => {
+          if (st.config?.custom?.[name]) st.config.custom[name].count = nextCount;
+        });
+      }
+      return send(fillVars(custom.text, msg, store.state, { args, count: nextCount }));
     }
   };
 }

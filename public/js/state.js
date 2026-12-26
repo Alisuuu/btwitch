@@ -59,6 +59,34 @@ export function defaultState() {
         delcom: 'mod',
         ia: 'all',
         category: 'mod',
+        followage: 'all',
+        uptime: 'all',
+        title: 'all',
+        so: 'mod',
+        accountage: 'all',
+        clip: 'all',
+        lurk: 'all',
+        unlurk: 'all',
+        vanish: 'all',
+        permit: 'mod',
+        automod: 'mod',
+      },
+      events: {
+        follow: true,
+        sub: true,
+        raid: true,
+        followMsg: 'Obrigado pelo follow, @{user}! Bem-vindo(a) à live!',
+        subMsg: 'Obrigado pelo sub, @{user}! Tmj demais!',
+        resubMsg: 'Obrigado pelos {months} meses de sub, @{user}!',
+        subgiftMsg: '@{user} presenteou um sub para @{target}! Valeu demais!',
+        raidMsg: 'RAID! @{user} chegou com {viewers} viewers! Sejam muito bem-vindos!',
+      },
+      automod: {
+        enabled: false,
+        links: false,
+        caps: false,
+        blockedWords: [],
+        timeoutSec: 10,
       },
       ai: {
         enabled: true,
@@ -250,6 +278,30 @@ export function sanitize(raw) {
   out.config.globalCooldown = clampInt(out.config.globalCooldown, 0, 60, 2);
   out.config.skipVotes = clampInt(out.config.skipVotes, 1, 50, 3);
   out.config.pollInterval = clampInt(out.config.pollInterval, 2, 300, 5);
+
+  const rawEv = rc.events || {};
+  const baseEv = base.config.events;
+  out.config.events = {
+    follow: rawEv.follow !== false,
+    sub: rawEv.sub !== false,
+    raid: rawEv.raid !== false,
+    followMsg: String(rawEv.followMsg || baseEv.followMsg).slice(0, 300),
+    subMsg: String(rawEv.subMsg || baseEv.subMsg).slice(0, 300),
+    resubMsg: String(rawEv.resubMsg || baseEv.resubMsg).slice(0, 300),
+    subgiftMsg: String(rawEv.subgiftMsg || baseEv.subgiftMsg).slice(0, 300),
+    raidMsg: String(rawEv.raidMsg || baseEv.raidMsg).slice(0, 300),
+  };
+
+  const rawAm = rc.automod || {};
+  out.config.automod = {
+    enabled: !!rawAm.enabled,
+    links: !!rawAm.links,
+    caps: !!rawAm.caps,
+    blockedWords: Array.isArray(rawAm.blockedWords)
+      ? rawAm.blockedWords.map((w) => String(w || '').trim().toLowerCase()).filter(Boolean).slice(0, 100)
+      : [],
+    timeoutSec: clampInt(rawAm.timeoutSec, 1, 86400, 10),
+  };
 
   out.stats = { ...base.stats, ...(raw.stats || {}) };
   out.volume = clampInt(raw.volume, 0, 100, 70);

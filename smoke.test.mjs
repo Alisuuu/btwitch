@@ -556,4 +556,82 @@ thinkMode = 'timeout';
 await thinkRunner(msg('!ia cante outra', { userId: 'st1', displayName: 'Alisu_Melo', broadcaster: true }));
 assert(thinkSent[0] && /travadinha|timed out|tardó/i.test(thinkSent[0]), 'Avisou no chat quando deu timeout em vez de ficar em silêncio');
 
+console.log('\n39) Novos comandos de canal: !followage, !uptime, !title, !so, !accountage, !clip, !lurk, !unlurk');
+const twitchSent = [];
+let currentTitle = 'Jogando Ranked';
+const bansCalled = [];
+const twitchRunner = createRunner({
+  store,
+  send: (t) => twitchSent.push(t),
+  resolveUrl: async () => ({ type: 'video', item: null, items: [] }),
+  searchQ: async () => [],
+  twitchApi: async (path, opts) => {
+    if (path.startsWith('/users?login=meucanal')) return { ok: true, status: 200, data: { data: [{ id: '100', login: 'meucanal', display_name: 'MeuCanal', created_at: new Date(Date.now() - 400 * 86400_000).toISOString() }] } };
+    if (path.startsWith('/users?login=viewer1')) return { ok: true, status: 200, data: { data: [{ id: '200', login: 'viewer1', display_name: 'Viewer1', created_at: new Date(Date.now() - 100 * 86400_000).toISOString() }] } };
+    if (path.startsWith('/users?login=amigo')) return { ok: true, status: 200, data: { data: [{ id: '300', login: 'amigo', display_name: 'Amigo', created_at: new Date(Date.now() - 50 * 86400_000).toISOString() }] } };
+    if (path.startsWith('/channels/followers')) return { ok: true, status: 200, data: { data: [{ followed_at: new Date(Date.now() - 10 * 86400_000).toISOString() }] } };
+    if (path.startsWith('/streams?')) return { ok: true, status: 200, data: { data: [{ started_at: new Date(Date.now() - 2 * 3600_000).toISOString() }] } };
+    if (path.startsWith('/channels?broadcaster_id=300')) return { ok: true, status: 200, data: { data: [{ game_name: 'Valorant', title: 'Live do Amigo' }] } };
+    if (path.startsWith('/channels?broadcaster_id=100') && opts?.method === 'PATCH') { currentTitle = opts.body.title; return { ok: true, status: 204, data: null }; }
+    if (path.startsWith('/channels?broadcaster_id=100')) return { ok: true, status: 200, data: { data: [{ title: currentTitle }] } };
+    if (path.startsWith('/chat/shoutouts')) return { ok: true, status: 204, data: null };
+    if (path.startsWith('/clips')) return { ok: true, status: 202, data: { data: [{ id: 'Clip123', edit_url: 'https://clips.twitch.tv/Clip123/edit' }] } };
+    if (path.startsWith('/moderation/bans')) { bansCalled.push(opts.body); return { ok: true, status: 200, data: {} }; }
+    return { ok: false, status: 404, data: null };
+  },
+});
+store.update((s) => { s.config.channel = 'meucanal'; s.config.twitchToken = 'tok123'; s.config.twitchBroadcasterId = '100'; s.config.language = 'pt'; });
+
+await twitchRunner(msg('!followage', { userId: '200', login: 'viewer1', displayName: 'Viewer1' }));
+assert(twitchSent.at(-1)?.includes('10 dias'), '!followage respondeu tempo de follow');
+
+await twitchRunner(msg('!uptime', { userId: '200', login: 'viewer1', displayName: 'Viewer1' }));
+assert(twitchSent.at(-1)?.includes('2 horas'), '!uptime respondeu tempo de live');
+
+await twitchRunner(msg('!title', { userId: '200', login: 'viewer1', displayName: 'Viewer1' }));
+assert(twitchSent.at(-1)?.includes('Jogando Ranked'), '!title exibiu título atual');
+
+await twitchRunner(msg('!title Novo Título Épico', { userId: '200', login: 'viewer1', displayName: 'Viewer1', mod: true }));
+assert(currentTitle === 'Novo Título Épico' && twitchSent.at(-1)?.includes('Novo Título Épico'), '!title alterou título para mod');
+
+await twitchRunner(msg('!so @amigo', { userId: '200', login: 'viewer1', displayName: 'Viewer1', mod: true }));
+assert(twitchSent.at(-1)?.includes('https://twitch.tv/amigo') && twitchSent.at(-1)?.includes('Valorant'), '!so enviou shoutout com jogo');
+
+await twitchRunner(msg('!accountage', { userId: '200', login: 'viewer1', displayName: 'Viewer1' }));
+assert(twitchSent.at(-1)?.includes('criou a conta'), '!accountage respondeu idade da conta');
+
+await twitchRunner(msg('!clip', { userId: '200', login: 'viewer1', displayName: 'Viewer1' }));
+assert(twitchSent.at(-1)?.includes('https://clips.twitch.tv/Clip123'), '!clip criou clipe');
+
+await twitchRunner(msg('!lurk', { userId: '200', login: 'viewer1', displayName: 'Viewer1' }));
+assert(twitchSent.at(-1)?.includes('lurk'), '!lurk respondeu');
+
+await twitchRunner(msg('!unlurk', { userId: '200', login: 'viewer1', displayName: 'Viewer1' }));
+assert(twitchSent.at(-1)?.includes('volta'), '!unlurk respondeu');
+
+console.log('\n40) Variáveis avançadas {target}, {count}, {random:...} em comandos customizados');
+await twitchRunner(msg('!addcom mortes {user} morreu {count}x contra {target}', { userId: 'm1', displayName: 'Mod1', mod: true }));
+store.update((s) => { s.config.custom.mortes.cd = 0; });
+await twitchRunner(msg('!mortes @Boss', { userId: '201', login: 'viewer2', displayName: 'Viewer1' }));
+assert(twitchSent.at(-1) === 'Viewer1 morreu 1x contra Boss', 'Primeira contagem e {target} funcionaram');
+await twitchRunner(msg('!mortes @Boss', { userId: '202', login: 'viewer3', displayName: 'Viewer1' }));
+assert(twitchSent.at(-1) === 'Viewer1 morreu 2x contra Boss', 'Segunda contagem incrementou {count}');
+
+console.log('\n41) AutoMod (links + !permit) e !vanish');
+await twitchRunner(msg('!automod links on', { userId: 'm1', displayName: 'Mod1', mod: true }));
+assert(store.state.config.automod.enabled && store.state.config.automod.links, '!automod links ativado');
+
+const beforeBanCount = bansCalled.length;
+await twitchRunner(msg('confira https://spam.com', { userId: '200', login: 'viewer1', displayName: 'Viewer1' }));
+assert(bansCalled.length === beforeBanCount + 1 && twitchSent.at(-1)?.includes('moderada'), 'AutoMod bloqueou link de espectador');
+
+await twitchRunner(msg('!permit @viewer1', { userId: 'm1', displayName: 'Mod1', mod: true }));
+await twitchRunner(msg('confira https://ok.com', { userId: '200', login: 'viewer1', displayName: 'Viewer1' }));
+assert(bansCalled.length === beforeBanCount + 1, '!permit liberou link temporariamente');
+
+await twitchRunner(msg('!vanish', { userId: '200', login: 'viewer1', displayName: 'Viewer1' }));
+assert(bansCalled.length === beforeBanCount + 2 && bansCalled.at(-1)?.data?.duration === 1, '!vanish aplicou timeout de 1s');
+
+store.update((s) => { s.config.automod.enabled = false; s.config.automod.links = false; });
+
 console.log('\n✅ Smoke test concluído.\n');

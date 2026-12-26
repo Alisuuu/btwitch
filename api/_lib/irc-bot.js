@@ -4,7 +4,7 @@ import net from 'node:net';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
-import { createRunner } from '../js/commands.js';
+import { createRunner, fillVars } from '../js/commands.js';
 import { loadState, saveState } from './store.js';
 import { extractVideoId, extractListId, videoMeta, playlistVideos, searchVideos } from './youtube.js';
 import { sanitize } from '../js/state.js';
@@ -185,6 +185,7 @@ export class TwitchBotService extends EventEmitter {
     this.startedAt = Date.now();
     this.connect();
     this._startDiscordNotifier();
+    this._startEventAndTimerLoops();
     try { discordGateway.start(); } catch {}
     return true;
   }
@@ -196,6 +197,7 @@ export class TwitchBotService extends EventEmitter {
     clearTimeout(this._reconnectTimer);
     this._stopHeartbeat();
     this._stopDiscordNotifier();
+    this._stopEventAndTimerLoops();
     this._queue = [];
     this._sending = false;
     if (this.socket) {
@@ -392,6 +394,118 @@ export class TwitchBotService extends EventEmitter {
     if (this._discordTimer) {
       clearInterval(this._discordTimer);
       this._discordTimer = null;
+    }
+  }
+
+  _startEventAndTimerLoops() {
+    this._stopEventAndTimerLoops();
+    if (!this._seenFollowers) this._seenFollowers = new Map(); // ch -> Set<userId>
+    if (!this._channelMsgCounts) this._channelMsgCounts = new Map(); // ch -> number
+
+    this._followTimer = setInterval(() => this._pollFollowers(), 15000);
+    this._timersLoop = setInterval(() => this._tickTimers(), 60000);
+  }
+
+  _stopEventAndTimerLoops() {
+    if (this._followTimer) {
+      clearInterval(this._followTimer);
+      this._followTimer = null;
+    }
+    if (this._timersLoop) {
+      clearInterval(this._timersLoop);
+      this._timersLoop = null;
+    }
+  }
+
+  async _pollFollowers() {
+    if (!this.running || !this.connected || this.readOnly) return;
+    for (const ch of this.channels) {
+      try {
+        const s = await loadState(ch);
+        const ev = s?.config?.events;
+        if (ev && ev.follow === false) continue;
+        const token = String(s?.config?.twitchToken || '').replace(/^oauth:/i, '').trim();
+        const broadcasterId = String(s?.config?.twitchBroadcasterId || '').trim();
+        const clientId = String(s?.config?.twitchClientId || BOT_DEFAULTS.clientId).trim();
+        if (!token || !broadcasterId) continue;
+
+        const res = await fetch(
+          `https://api.twitch.tv/helix/channels/followers?broadcaster_id=${encodeURIComponent(broadcasterId)}&first=5`,
+          {
+            headers: { Authorization: `Bearer ${token}`, 'Client-Id': clientId },
+            signal: AbortSignal.timeout(8000),
+          }
+        );
+        if (!res.ok) continue;
+        const json = await res.json().catch(() => null);
+        const list = Array.isArray(json?.data) ? json.data : [];
+        if (!list.length) continue;
+
+        let seen = this._seenFollowers.get(ch);
+        if (!seen) {
+          // Primeira consulta: semeia seguidores existentes sem spammar o chat
+          seen = new Set(list.map((f) => String(f.user_id)));
+          this._seenFollowers.set(ch, seen);
+          continue;
+        }
+
+        const newOnes = list.filter((f) => f.user_id && !seen.has(String(f.user_id)));
+        for (const f of newOnes.reverse()) {
+          seen.add(String(f.user_id));
+          if (seen.size > 200) {
+            const first = seen.values().next().value;
+            seen.delete(first);
+          }
+          const tpl = ev?.followMsg || 'Obrigado pelo follow, @{user}! Bem-vindo(a) à live!';
+          const msg = String(tpl)
+            .replaceAll('{user}', f.user_name || f.user_login || 'viewer')
+            .replaceAll('{canal}', ch);
+          this.send(msg, ch);
+        }
+      } catch {
+        // ignora falha transitória de rede
+      }
+    }
+  }
+
+  async _tickTimers() {
+    if (!this.running || !this.connected || this.readOnly) return;
+    const now = Date.now();
+    for (const ch of this.channels) {
+      try {
+        const s = await loadState(ch);
+        const timers = s?.config?.timers;
+        if (!timers || typeof timers !== 'object') continue;
+        const msgCount = this._channelMsgCounts?.get(ch) || 0;
+        let changed = false;
+
+        for (const t of Object.values(timers)) {
+          if (!t || t.enabled === false) continue;
+          const intervalMs = Math.max(1, Number(t.interval) || 15) * 60 * 1000;
+          const minLines = Number(t.minLines || 0);
+          if (!t.lastRun) {
+            t.lastRun = now;
+            changed = true;
+            continue;
+          }
+          if (now - t.lastRun >= intervalMs && msgCount >= minLines) {
+            const text = fillVars(t.message, ch, s);
+            if (text) {
+              this.send(text, ch);
+              t.lastRun = now;
+              this._channelMsgCounts?.set(ch, 0);
+              changed = true;
+            }
+          }
+        }
+        if (changed) {
+          s.rev = (s.rev || 0) + 1;
+          s.updatedAt = now;
+          await saveState(s, ch);
+        }
+      } catch {
+        // ignora falha transitória
+      }
     }
   }
 
@@ -609,6 +723,35 @@ export class TwitchBotService extends EventEmitter {
       return;
     }
 
+    const un = rest.match(/^:[^ ]+ USERNOTICE (#[^ ]+)(?: :(.*))?$/);
+    if (un && tags) {
+      const channelName = un[1].replace('#', '').toLowerCase();
+      const msgId = String(tags['msg-id'] || '').toLowerCase();
+      const user = tags['display-name'] || tags.login || 'viewer';
+      loadState(channelName).then((s) => {
+        const ev = s?.config?.events || {};
+        let out = '';
+        if ((msgId === 'sub' || msgId === 'resub') && ev.sub !== false) {
+          const months = tags['msg-param-cumulative-months'] || tags['msg-param-months'] || '1';
+          const tpl = msgId === 'resub'
+            ? (ev.resubMsg || 'Obrigado pelos {months} meses de sub, @{user}!')
+            : (ev.subMsg || 'Obrigado pelo sub, @{user}! Tmj demais!');
+          out = String(tpl).replaceAll('{user}', user).replaceAll('{months}', String(months)).replaceAll('{canal}', channelName);
+        } else if ((msgId === 'subgift' || msgId === 'submysterygift') && ev.sub !== false) {
+          const target = tags['msg-param-recipient-display-name'] || tags['msg-param-recipient-user-name'] || 'alguém';
+          const tpl = ev.subgiftMsg || '@{user} presenteou um sub para @{target}! Valeu demais!';
+          out = String(tpl).replaceAll('{user}', user).replaceAll('{target}', target).replaceAll('{canal}', channelName);
+        } else if (msgId === 'raid' && ev.raid !== false) {
+          const viewers = tags['msg-param-viewerCount'] || '1';
+          const raider = tags['msg-param-displayName'] || tags['msg-param-login'] || user;
+          const tpl = ev.raidMsg || 'RAID! @{user} chegou com {viewers} viewers! Sejam muito bem-vindos!';
+          out = String(tpl).replaceAll('{user}', raider).replaceAll('{viewers}', String(viewers)).replaceAll('{canal}', channelName);
+        }
+        if (out) this.send(out, channelName);
+      }).catch(() => {});
+      return;
+    }
+
     const pm = rest.match(/^:([^!]+)![^ ]+ PRIVMSG (#[^ ]+) :([\s\S]*)$/);
     if (pm) {
       const safeTags = tags || {};
@@ -677,17 +820,22 @@ export class TwitchBotService extends EventEmitter {
       this.emit('message', msgObj);
       console.log(`[alive-bot #${channelName}] Msg de @${userLogin} (isSelf=${isSelf}, isEcho=${isEcho}): ${pm[3]}`);
 
-      // Executa os comandos no canal se for comando iniciado com ! ou menção @bot e não for eco do bot
+      // Executa os comandos no canal se for comando iniciado com !, menção @bot, ou automod ativo
+      if (!msgObj.isEcho && this._channelMsgCounts) {
+        this._channelMsgCounts.set(channelName, (this._channelMsgCounts.get(channelName) || 0) + 1);
+      }
       const rawText = String(msgObj.text || '').trim();
       const botNick = (this.nick || 'alivebot1').toLowerCase();
       const mentionRe = new RegExp(`(^|\\s)@(?:${botNick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}|alivebot1?)\\b`, 'i');
       const isMention = mentionRe.test(rawText);
-      if (!msgObj.isEcho && rawText.length <= 500 && (rawText.startsWith('!') || isMention)) {
+      if (!msgObj.isEcho && rawText.length <= 500) {
         msgObj.botNick = botNick;
         const entry = this._getOrCreateRunner(channelName);
         loadState(channelName).then(async (s) => {
           entry.shim.state = s;
-          return entry.runner(msgObj);
+          if (rawText.startsWith('!') || isMention || s?.config?.automod?.enabled) {
+            return entry.runner(msgObj);
+          }
         }).catch((err) => {
           console.error(`[alive-bot #${channelName}] erro no runner:`, err);
         });
