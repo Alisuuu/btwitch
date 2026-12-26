@@ -476,7 +476,7 @@ export class TwitchBotService extends EventEmitter {
         const s = await loadState(ch);
         const timers = s?.config?.timers;
         if (!timers || typeof timers !== 'object') continue;
-        const msgCount = this._channelMsgCounts?.get(ch) || 0;
+        let msgCount = this._channelMsgCounts?.get(ch) || 0;
         let changed = false;
 
         for (const t of Object.values(timers)) {
@@ -493,8 +493,10 @@ export class TwitchBotService extends EventEmitter {
             if (text) {
               this.send(text, ch);
               t.lastRun = now;
+              msgCount = 0;
               this._channelMsgCounts?.set(ch, 0);
               changed = true;
+              break; // Máximo 1 temporizador por ciclo para nunca jogar tudo de uma vez
             }
           }
         }

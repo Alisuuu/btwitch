@@ -2080,6 +2080,7 @@ function tickTimers() {
             chatMessagesCount = 0;
             hasUpdate = true;
             pushLog(s, 'timer', `Temporizador "${t.name}" enviado no chat`);
+            break; // Máximo 1 temporizador por ciclo para não jogar tudo de uma vez
           }
         }
       }
