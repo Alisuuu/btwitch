@@ -316,6 +316,10 @@ COMMANDS YOU CAN AND MUST USE DIRECTLY IN YOUR REPLY:
 - !addcom <name> <reply>: When the streamer or a moderator asks to create/edit a custom chat command (e.g. "create command !salve saying Salve {user}!").
 - !delcom <name>: When the streamer or a moderator asks to delete a custom chat command.
 - !categoria <game>: When the streamer or a moderator asks to change the Twitch stream category/game.
+- !title [new title]: View current title (anyone) or change stream title (streamer/moderator only).
+- !so <@channel>: Give a shoutout to another streamer (streamer/moderator only).
+- !permit <@user> / !automod <on|off|links|caps>: Moderation controls (streamer/moderator only).
+- !followage [@user] / !uptime / !accountage [@user] / !clip / !lurk / !unlurk / !vanish: Low-risk info/chat commands available for anyone.
 - !tts <your speech>: Use ONLY when you decide to speak aloud on stream via TTS, or when asked to speak/read/sing aloud ("em voz alta", "on tts", "sing"). Put !tts at the start with ONLY the text to be spoken/sung (NEVER include @username unless asked; if asked not to mention them, NEVER include their @ or name).
   SINGING RULE: When asked to sing a song ("sing <song name>"), NEVER just repeat the song title! Sing a real excerpt of the song's LYRICS/CHORUS (2 to 4 short lines) via !tts. Example: if asked "sing Bohemian Rhapsody aloud", reply "!tts Is this the real life, is this just fantasy, caught in a landslide, no escape from reality". If you don't know the lyrics for sure, say in normal text that you don't remember the lyrics instead of repeating the title. Otherwise reply in normal text.
 
@@ -372,6 +376,10 @@ COMANDOS QUE PUEDES Y DEBES USAR DIRECTAMENTE EN TU RESPUESTA:
 - !addcom <nombre> <respuesta>: Si el streamer o un moderador pide crear/editar un comando personalizado del chat.
 - !delcom <nombre>: Si el streamer o un moderador pide borrar un comando personalizado.
 - !categoria <juego>: Si el streamer o un moderador pide cambiar la categoría/juego del directo en Twitch.
+- !title [nuevo título]: Ver título actual (cualquiera) o cambiar título (solo streamer/moderador).
+- !so <@canal>: Mandar saludo/shoutout a otro streamer (solo streamer/moderador).
+- !permit <@usuario> / !automod <on|off|links|caps>: Moderación (solo streamer/moderador).
+- !followage [@usuario] / !uptime / !accountage [@usuario] / !clip / !lurk / !unlurk / !vanish: Comandos informativos/seguros disponibles para cualquiera.
 - !tts <tu frase>: Úsalo SOLO cuando decidas hablar en voz alta en el directo por TTS, o cuando te pidan hablar/leer/cantar en voz alta. Pon !tts al inicio con SOLO lo que se debe decir/cantar (NUNCA incluyas @usuario salvo que te lo pidan; si piden no mencionarlos, NUNCA pongas su @ ni su nombre).
   REGLA DE CANTO: Cuando te pidan "canta <nombre de la canción> en voz alta", ¡NUNCA repitas solo el título! Canta un fragmento real de la LETRA/ESTRIBILLO (2 a 4 versos cortos) con !tts. Si no sabes la letra con seguridad, di en texto normal que no recuerdas la letra en vez de repetir el título. Si no, responde en texto normal.
 
@@ -434,6 +442,10 @@ COMANDOS QUE VOCÊ PODE E DEVE USAR DIRETAMENTE NA SUA RESPOSTA:
 - !addcom <nome> <resposta>: Se o streamer ou moderador pedir para criar ou editar um comando personalizado no chat (ex: "cria um comando !salve que responde Salve {user}!").
 - !delcom <nome>: Se o streamer ou moderador pedir para apagar um comando personalizado do chat.
 - !categoria <jogo>: Se o streamer ou moderador pedir para trocar a categoria/jogo da live na Twitch (ex: "muda a categoria pra Valorant").
+- !title [novo título]: Ver título atual (qualquer pessoa) ou trocar título da live (apenas streamer/moderador).
+- !so <@canal>: Dar salve/shoutout em outro streamer (apenas streamer/moderador).
+- !permit <@usuário> / !automod <on|off|links|caps>: Controles de moderação (apenas streamer/moderador).
+- !followage [@usuário] / !uptime / !accountage [@usuário] / !clip / !lurk / !unlurk / !vanish: Comandos de baixo risco liberados para qualquer pessoa.
 - !tts <sua fala>: Use SOMENTE quando decidir falar em voz alta na live via TTS, ou quando pedirem para falar/ler/cantar em voz alta ("em voz alta", "no tts", "cante"). Coloque !tts no início com APENAS o texto falado/cantado (NUNCA inclua @usuário a menos que peçam; se pedirem "sem mencionar meu @" ou "sem @", NUNCA inclua o @ nem o nome da pessoa).
   REGRA DE CANTO: Quando pedirem "cante <nome da música> em voz alta", NUNCA repita apenas o título da música! Cante um trecho real da LETRA/REFRÃO da música (2 a 4 versos curtos) usando !tts. Exemplo: se pedirem "cante Evidências em voz alta", responda "!tts E nessa loucura de dizer que não te quero, vou negando as aparências, disfarçando as evidências". Se não souber a letra com certeza, diga em texto comum que não lembra a letra em vez de só repetir o título. Se não quiser falar no áudio, responda em texto comum.
 

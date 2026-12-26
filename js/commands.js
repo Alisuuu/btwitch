@@ -1056,7 +1056,7 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
       (msg.channel && (msg.displayName || '').toLowerCase() === msg.channel.toLowerCase()) ||
       (store.state?.config?.channel && (msg.login || '').toLowerCase() === store.state.config.channel.toLowerCase()) ||
       (store.state?.config?.channel && (msg.displayName || '').toLowerCase() === store.state.config.channel.toLowerCase());
-    const isMod = !!msg.mod || isStreamer;
+    const isMod = canUserRun('mod', msg);
     const aiCfg = store.state?.config?.ai || {};
 
     if (sub === 'on' || sub === 'ligar' || sub === 'ativar' || sub === 'activar' || sub === 'enable') {
@@ -1243,10 +1243,13 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
       try {
         const canControl = isStreamer || isMod;
         const aiMsgContext = {
+          userId: msg.userId || msg.login || msg.displayName,
           displayName: msg.displayName || 'Alive IA',
-          login: 'alivebot1',
-          broadcaster: true,
-          mod: true,
+          login: msg.login || msg.displayName || 'alivebot1',
+          broadcaster: isStreamer,
+          mod: isMod,
+          supermod: !!msg.supermod,
+          badges: msg.badges || {},
           channel: msg.channel || store.state?.config?.channel || '',
         };
 
@@ -1463,6 +1466,66 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
           if (catMatch && catMatch[1]) {
             await cmdCategory(catMatch[1].trim().split(/\s+/), aiMsgContext);
           }
+
+          // 13. !so <@canal> (mod/supermod/streamer)
+          const soMatch = clean.match(/(?:^|\s)!(?:so|shoutout|salve)\s+(@?[a-z0-9_]{2,25})/i);
+          if (soMatch && soMatch[1]) {
+            await cmdSo([soMatch[1].trim()], aiMsgContext);
+          }
+
+          // 14. !title <novo título> (alteração apenas mod/supermod/streamer)
+          const titleSetMatch = clean.match(/(?:^|\s)!(?:title|titulo|título)\s+([^\n\r!]+)/i);
+          if (titleSetMatch && titleSetMatch[1]) {
+            await cmdTitle(titleSetMatch[1].trim().split(/\s+/), aiMsgContext);
+          }
+
+          // 15. !permit <@usuário> (mod/supermod/streamer)
+          const permitMatch = clean.match(/(?:^|\s)!(?:permit|permitir)\s+(@?[a-z0-9_]{2,25})/i);
+          if (permitMatch && permitMatch[1]) {
+            cmdPermit([permitMatch[1].trim()], aiMsgContext);
+          }
+
+          // 16. !automod <...> (mod/supermod/streamer)
+          const automodMatch = clean.match(/(?:^|\s)!automod\s+([^\n\r!]+)/i);
+          if (automodMatch && automodMatch[1]) {
+            cmdAutomod(automodMatch[1].trim().split(/\s+/), aiMsgContext);
+          }
+        }
+
+        // Comandos de baixo risco liberados para qualquer pessoa via IA
+        const followageMatch = clean.match(/(?:^|\s)!(?:followage|seguindo|follow)(?:\s+(@?[a-z0-9_]{2,25}))?\b/i);
+        if (followageMatch) {
+          await cmdFollowage(followageMatch[1] ? [followageMatch[1].trim()] : [], aiMsgContext);
+        }
+
+        if (/(?:^|\s)!(?:uptime|tempo|online)\b/i.test(clean)) {
+          await cmdUptime([], aiMsgContext);
+        }
+
+        const accountageMatch = clean.match(/(?:^|\s)!(?:accountage|conta|criada)(?:\s+(@?[a-z0-9_]{2,25}))?\b/i);
+        if (accountageMatch) {
+          await cmdAccountage(accountageMatch[1] ? [accountageMatch[1].trim()] : [], aiMsgContext);
+        }
+
+        // Consulta de título (sem argumento) liberada para qualquer pessoa
+        if (/(?:^|\s)!(?:title|titulo|título)(?:\s*$|\s+!)/i.test(clean)) {
+          await cmdTitle([], aiMsgContext);
+        }
+
+        if (/(?:^|\s)!(?:clip|clipe)\b/i.test(clean)) {
+          await cmdClip([], aiMsgContext);
+        }
+
+        if (/(?:^|\s)!lurk\b/i.test(clean)) {
+          cmdLurk([], aiMsgContext);
+        }
+
+        if (/(?:^|\s)!unlurk\b/i.test(clean)) {
+          cmdUnlurk([], aiMsgContext);
+        }
+
+        if (/(?:^|\s)!(?:vanish|limparme)\b/i.test(clean) && !canControl) {
+          await cmdVanish([], aiMsgContext);
         }
       } catch (e) {
         console.warn('[alive ia actions error]', e);
@@ -1482,7 +1545,7 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     // Limpa comandos !play e comandos administrativos brutos da resposta conversacional para não poluir
     let textReply = clean
       .replace(/!play\s+[^\n\r!]+/gi, '')
-      .replace(/!(?:addcom\s+[a-z0-9_!]+\s+[^\n\r!]+|delcom\s+[a-z0-9_!]+|(?:categoria|cat|game|jogo|category|setgame|setcategory)\s+[^\n\r!]+)/gi, '')
+      .replace(/!(?:addcom\s+[a-z0-9_!]+\s+[^\n\r!]+|delcom\s+[a-z0-9_!]+|(?:categoria|cat|game|jogo|category|setgame|setcategory)\s+[^\n\r!]+|(?:title|titulo|título)(?:\s+[^\n\r!]+)?|(?:so|shoutout|salve)\s+@?[a-z0-9_]+|(?:permit|permitir)\s+@?[a-z0-9_]+|automod\s+[^\n\r!]+|(?:followage|seguindo|follow)(?:\s+@?[a-z0-9_]+)?|(?:accountage|conta|criada)(?:\s+@?[a-z0-9_]+)?|uptime|tempo|online|clip|clipe|lurk|unlurk|vanish|limparme)\b/gi, '')
       .replace(/\s+/g, ' ')
       .trim();
     const wantsTts = /(?:^|\s)!tts\b/i.test(textReply);

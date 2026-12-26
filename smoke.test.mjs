@@ -634,4 +634,40 @@ assert(bansCalled.length === beforeBanCount + 2 && bansCalled.at(-1)?.data?.dura
 
 store.update((s) => { s.config.automod.enabled = false; s.config.automod.links = false; });
 
+console.log('\n42) IA executando comandos por nível de risco (viewer vs mod/supermod/streamer)');
+const aiPermSent = [];
+let aiPermReply = '';
+let aiTitle = 'Título Inicial';
+const aiPermRunner = createRunner({
+  store,
+  send: (t) => aiPermSent.push(t),
+  resolveUrl: async () => ({ type: 'video', item: null, items: [] }),
+  searchQ: async () => [],
+  fetchAi: async () => ({ ok: true, text: aiPermReply }),
+  twitchApi: async (path, opts) => {
+    if (path.startsWith('/users?login=meucanal')) return { ok: true, status: 200, data: { data: [{ id: '100', login: 'meucanal', display_name: 'MeuCanal' }] } };
+    if (path.startsWith('/users?login=viewer1')) return { ok: true, status: 200, data: { data: [{ id: '200', login: 'viewer1', display_name: 'Viewer1' }] } };
+    if (path.startsWith('/users?login=parceiro')) return { ok: true, status: 200, data: { data: [{ id: '300', login: 'parceiro', display_name: 'Parceiro' }] } };
+    if (path.startsWith('/channels/followers')) return { ok: true, status: 200, data: { data: [{ followed_at: new Date(Date.now() - 5 * 86400_000).toISOString() }] } };
+    if (path.startsWith('/channels?broadcaster_id=300')) return { ok: true, status: 200, data: { data: [{ game_name: 'CS2' }] } };
+    if (path.startsWith('/channels?broadcaster_id=100') && opts?.method === 'PATCH') { aiTitle = opts.body.title; return { ok: true, status: 204, data: null }; }
+    if (path.startsWith('/chat/shoutouts')) return { ok: true, status: 204, data: null };
+    return { ok: false, status: 404, data: null };
+  },
+});
+
+// Espectador comum pede !followage via IA -> liberado; tenta !title <novo> e !so -> bloqueado
+aiPermReply = 'Vou checar! !followage !title Hackeado !so @parceiro';
+await aiPermRunner(msg('!ia quanto tempo sigo?', { userId: '205', login: 'viewer1', displayName: 'Viewer1' }));
+await new Promise((r) => setTimeout(r, 350));
+assert(aiPermSent.some((x) => x.includes('5 dias')), 'IA executou !followage para espectador comum');
+assert(aiTitle === 'Título Inicial' && !aiPermSent.some((x) => x.includes('twitch.tv/parceiro')), 'IA bloqueou !title e !so para espectador comum');
+
+// Supermod pede !title <novo> e !so via IA -> liberado
+aiPermSent.length = 0;
+aiPermReply = 'Feito! !title Live Top !so @parceiro';
+await aiPermRunner(msg('!ia muda titulo e da so', { userId: 'sm1', login: 'supermod1', displayName: 'SuperMod1', badges: { lead_moderator: '1' } }));
+await new Promise((r) => setTimeout(r, 350));
+assert(aiTitle === 'Live Top' && aiPermSent.some((x) => x.includes('twitch.tv/parceiro')), 'IA executou !title e !so para supermod');
+
 console.log('\n✅ Smoke test concluído.\n');
