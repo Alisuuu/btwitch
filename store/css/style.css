@@ -74,7 +74,7 @@ button, input, select { font: inherit; color: inherit; }
 
 .muted { color: var(--muted); }
 
-:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; border-radius: 2px; }
 
 /* ============================ CABEÇALHO FIXO (ABAS + BUSCA) ============================ */
 .app-header {
@@ -121,7 +121,7 @@ button, input, select { font: inherit; color: inherit; }
   padding: 12px 42px 12px 42px;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 2px;
   font-size: 14px;
   color: var(--text);
   transition: border-color 0.2s, box-shadow 0.2s, padding-right 0.15s;
@@ -201,7 +201,7 @@ button, input, select { font: inherit; color: inherit; }
 /* ============================ BOTÕES ============================ */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 11px 18px; border-radius: 11px;
+  padding: 11px 18px; border-radius: 2px;
   border: 1px solid var(--border-strong);
   background: transparent; color: var(--text);
   font-size: 14px; font-weight: 600; cursor: pointer;
@@ -219,11 +219,11 @@ button, input, select { font: inherit; color: inherit; }
 
 .btn-ghost { background: transparent; }
 .btn-block { width: 100%; }
-.btn-lg { padding: 14px 22px; font-size: 15px; border-radius: 12px; }
-.btn-sm { padding: 8px 13px; font-size: 13px; border-radius: 9px; }
+.btn-lg { padding: 14px 22px; font-size: 15px; border-radius: 2px; }
+.btn-sm { padding: 8px 13px; font-size: 13px; border-radius: 2px; }
 
 .btn-icon {
-  min-width: 38px; height: 38px; padding: 0 10px; border-radius: 10px;
+  min-width: 38px; height: 38px; padding: 0 10px; border-radius: 2px;
   display: inline-grid; place-items: center;
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.04); color: var(--text);
@@ -266,7 +266,7 @@ button, input, select { font: inherit; color: inherit; }
 .badge {
   position: absolute; top: 10px; left: 10px; z-index: 2;
   font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
-  padding: 5px 9px; border-radius: 6px;
+  padding: 5px 9px; border-radius: 2px;
   background: rgba(0, 0, 0, 0.8);
   border: 1px solid var(--border-strong);
   color: #ffffff;
@@ -338,7 +338,7 @@ html.modal-open, body.modal-open {
   position: relative; z-index: 1;
   width: min(920px, calc(100% - 24px)); max-height: calc(100dvh - 36px);
   background: var(--card); border: 1px solid var(--border-strong);
-  border-radius: 18px; box-shadow: var(--shadow);
+  border-radius: 2px; box-shadow: var(--shadow);
   overflow: visible; /* NUNCA corta o botão close */
   display: flex; flex-direction: column;
   animation: slideUp 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
@@ -349,7 +349,7 @@ html.modal-open, body.modal-open {
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  border-radius: 18px;
+  border-radius: 2px;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 }
@@ -430,7 +430,7 @@ html.modal-open, body.modal-open {
   align-items: center;
   gap: 5px;
   padding: 4px 9px;
-  border-radius: 7px;
+  border-radius: 2px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 11.5px;
@@ -440,7 +440,7 @@ html.modal-open, body.modal-open {
 #modalCustomOptions .seg-group {
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 10px 12px;
 }
 .seg-label {
@@ -460,7 +460,7 @@ html.modal-open, body.modal-open {
   display: inline-flex;
   align-items: center;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px dashed var(--border);
   color: var(--muted);
@@ -471,7 +471,7 @@ html.modal-open, body.modal-open {
 .price-box {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   padding: 9px 12px; background: var(--card-2);
-  border: 1px solid var(--border); border-radius: 11px;
+  border: 1px solid var(--border); border-radius: 2px;
 }
 .price-box .price { font-size: 24px; }
 
@@ -479,7 +479,7 @@ html.modal-open, body.modal-open {
 .includes li { display: flex; gap: 10px; font-size: 14px; align-items: flex-start; }
 .includes li::before {
   content: ''; flex: none;
-  width: 18px; height: 18px; border-radius: 5px;
+  width: 18px; height: 18px; border-radius: 2px;
   background-color: rgba(255, 255, 255, 0.12);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -490,7 +490,7 @@ html.modal-open, body.modal-open {
 
 .tag-row { display: flex; gap: 7px; flex-wrap: wrap; }
 .tag {
-  font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 6px;
+  font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 2px;
   background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); color: var(--muted);
 }
 .tag-cyan {
@@ -507,7 +507,7 @@ html.modal-open, body.modal-open {
 .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
 .meta-item {
   background: var(--card-2); border: 1px solid var(--border);
-  border-radius: 10px; padding: 9px 11px;
+  border-radius: 2px; padding: 9px 11px;
 }
 .meta-item span {
   display: block; font-size: 10.5px; text-transform: uppercase;
@@ -528,7 +528,7 @@ html.modal-open, body.modal-open {
 }
 .toast {
   background: #ffffff; color: #000000;
-  padding: 11px 17px; border-radius: 11px; font-size: 14px; font-weight: 600;
+  padding: 11px 17px; border-radius: 2px; font-size: 14px; font-weight: 600;
   box-shadow: var(--shadow); animation: toastIn 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
   max-width: 100%; text-align: center;
 }
@@ -543,7 +543,7 @@ html.modal-open, body.modal-open {
 
 .detail-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px; align-items: start; }
 .detail-art {
-  border-radius: 16px; overflow: hidden;
+  border-radius: 2px; overflow: hidden;
   border: 1px solid var(--border); background: #000;
   position: sticky; top: 18px;
 }
@@ -563,7 +563,7 @@ html.modal-open, body.modal-open {
 
 .standby-box {
   background: var(--card-2); border: 1px solid var(--border);
-  border-radius: 11px; padding: 12px 14px;
+  border-radius: 2px; padding: 12px 14px;
   display: flex; flex-direction: column; gap: 4px;
 }
 .standby-box b { font-size: 14.5px; }
@@ -574,7 +574,7 @@ html.modal-open, body.modal-open {
 .widget-list li {
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
   background: var(--card-2); border: 1px solid var(--border);
-  border-radius: 9px; padding: 9px 12px; font-size: 13px;
+  border-radius: 2px; padding: 9px 12px; font-size: 13px;
 }
 .widget-list .tk { font-weight: 600; flex: 1; }
 .widget-list .tv { color: var(--dim); font-size: 12px; font-family: ui-monospace, monospace; }
@@ -583,18 +583,18 @@ html.modal-open, body.modal-open {
 /* Mapa de composição (onde cada widget entra na tela) */
 .layout-box {
   background: var(--card-2); border: 1px solid var(--border);
-  border-radius: 11px; padding: 12px;
+  border-radius: 2px; padding: 12px;
 }
 .layout-box h4 {
   margin: 0 0 9px; font-size: 11.5px; letter-spacing: .08em;
   text-transform: uppercase; color: var(--dim);
 }
-.layout-svg { width: 100%; height: auto; display: block; border-radius: 8px; background: #000; }
+.layout-svg { width: 100%; height: auto; display: block; border-radius: 2px; background: #000; }
 
 .card-tag-banner, .theme-banner {
   position: absolute; left: 10px; bottom: 10px; z-index: 2;
   font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
-  padding: 5px 9px; border-radius: 6px;
+  padding: 5px 9px; border-radius: 2px;
   background: rgba(0, 0, 0, 0.8); border: 1px solid var(--border-strong); color: #ffffff;
 }
 
@@ -620,7 +620,7 @@ html.modal-open, body.modal-open {
   .modal-panel {
     width: 100%;
     max-height: 92dvh;
-    border-radius: 20px 20px 0 0;
+    border-radius: 2px 2px 0 0;
     margin: 0;
     border-bottom: none;
     overflow: visible;
@@ -631,7 +631,7 @@ html.modal-open, body.modal-open {
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
-    border-radius: 20px 20px 0 0;
+    border-radius: 2px 2px 0 0;
     scrollbar-width: none;
   }
   .modal-scroll-wrap::-webkit-scrollbar { display: none; }
@@ -708,7 +708,7 @@ html.modal-open, body.modal-open {
   .modal-panel {
     width: min(880px, 94vw);
     max-height: 88vh;
-    border-radius: 20px;
+    border-radius: 2px;
     overflow: visible;
   }
   .modal-scroll-wrap {
@@ -717,7 +717,7 @@ html.modal-open, body.modal-open {
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
-    border-radius: 20px;
+    border-radius: 2px;
   }
   .modal-close {
     top: 14px;
@@ -739,7 +739,7 @@ html.modal-open, body.modal-open {
     width: 100%;
     aspect-ratio: 16 / 9;
     min-height: 280px;
-    border-radius: 16px 0 0 16px;
+    border-radius: 2px 0 0 2px;
     overflow: hidden;
     background: #000;
   }
@@ -859,11 +859,11 @@ html.modal-open, body.modal-open {
   .modal-panel {
     width: min(940px, 96vw);
     max-height: 96dvh;
-    border-radius: 14px;
+    border-radius: 2px;
   }
   .modal-scroll-wrap {
     max-height: 96dvh;
-    border-radius: 14px;
+    border-radius: 2px;
   }
   .modal-grid {
     grid-template-columns: 1fr 1.05fr;
@@ -871,7 +871,7 @@ html.modal-open, body.modal-open {
   .modal-art {
     min-height: 0;
     max-height: calc(96dvh - 12px);
-    border-radius: 12px 0 0 12px;
+    border-radius: 2px 0 0 2px;
   }
   .modal-art .anime-art-wrapper {
     min-height: 0;
@@ -938,7 +938,7 @@ html.modal-open, body.modal-open {
   height: 34px;
   width: 34px;
   min-width: 34px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--card);
   border: 1px solid var(--border);
   color: var(--text);
@@ -1018,7 +1018,7 @@ html.modal-open, body.modal-open {
 .nav-drawer-close {
   width: 30px;
   height: 30px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--border);
   color: var(--muted);
@@ -1041,7 +1041,7 @@ html.modal-open, body.modal-open {
   width: 100%;
   height: 40px;
   padding: 0 14px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: transparent;
   border: 1px solid transparent;
   color: var(--muted);
@@ -1064,7 +1064,7 @@ html.modal-open, body.modal-open {
 .btn-publish {
   height: 34px;
   padding: 0 12px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -1100,7 +1100,7 @@ html.modal-open, body.modal-open {
   width: 34px;
   min-width: 34px;
   flex: 0 0 34px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--card);
   border: 1px solid var(--border);
   color: var(--muted);
@@ -1165,7 +1165,7 @@ html.modal-open, body.modal-open {
 }
 .modal-overlay-music {
   position: absolute; z-index: 3; background: rgba(0,0,0,0.8);
-  border: 1px solid rgba(255,255,255,0.2); border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.2); border-radius: 2px;
   padding: 3px 7px; font-size: 9px; color: #fff; pointer-events: none;
 }
 
@@ -1188,7 +1188,7 @@ html.modal-open, body.modal-open {
   max-width: 100%;
   box-sizing: border-box;
   padding: 10px 12px;
-  border-radius: 9px;
+  border-radius: 2px;
   background: var(--card-2);
   border: 1px solid var(--border);
   color: var(--muted);
@@ -1216,7 +1216,7 @@ html.modal-open, body.modal-open {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   padding: 3px;
-  border-radius: 20px;
+  border-radius: 2px;
   border: 1px solid rgba(255, 255, 255, 0.15);
 }
 .view-toggle-btn {
@@ -1227,7 +1227,7 @@ html.modal-open, body.modal-open {
   font-size: 11px;
   font-weight: 700;
   padding: 4px 10px;
-  border-radius: 14px;
+  border-radius: 2px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -1248,7 +1248,7 @@ html.modal-open, body.modal-open {
 .backdrop-pick {
   width: 96px;
   height: 54px;
-  border-radius: 8px;
+  border-radius: 2px;
   background-color: var(--card-2);
   background-size: cover;
   background-position: center;
@@ -1271,7 +1271,7 @@ html.modal-open, body.modal-open {
   display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: thin;
 }
 .logo-pick {
-  width: 90px; height: 50px; border-radius: 8px; padding: 4px;
+  width: 90px; height: 50px; border-radius: 2px; padding: 4px;
   background: var(--card-2); border: 1.5px solid var(--border);
   object-fit: contain; cursor: pointer; flex: none; transition: all 0.15s;
 }
@@ -1302,7 +1302,7 @@ html.modal-open, body.modal-open {
 .standby-pick-btn {
   width: 96px;
   height: 54px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--card-2);
   border: 1.5px solid var(--border);
   cursor: pointer;
@@ -1339,7 +1339,7 @@ html.modal-open, body.modal-open {
   background: #040407;
   display: flex;
   user-select: none;
-  border-radius: 14px 14px 0 0;
+  border-radius: 2px 2px 0 0;
 }
 
 /* Área da Transmissão (Gameplay / Janela de Transmissão 16:9) */
@@ -1362,7 +1362,7 @@ html.modal-open, body.modal-open {
   position: absolute;
   inset: 10px;
   border: 1px dashed rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
+  border-radius: 2px;
   pointer-events: none;
 }
 
@@ -1383,7 +1383,7 @@ html.modal-open, body.modal-open {
   background: rgba(220, 38, 38, 0.9);
   backdrop-filter: blur(4px);
   padding: 3px 8px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -1405,7 +1405,7 @@ html.modal-open, body.modal-open {
   backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 3px 7px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 8.5px;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.75);
@@ -1418,7 +1418,7 @@ html.modal-open, body.modal-open {
   z-index: 4;
   background: rgba(10, 10, 18, 0.84);
   border: 1.5px solid #ffffff;
-  border-radius: 8px;
+  border-radius: 2px;
   box-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
   display: flex;
   flex-direction: column;
@@ -1469,7 +1469,7 @@ html.modal-open, body.modal-open {
   z-index: 4;
   background: rgba(8, 8, 14, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 7px;
+  border-radius: 2px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
   display: flex;
   align-items: center;
@@ -1524,7 +1524,7 @@ html.modal-open, body.modal-open {
   color: rgba(255, 255, 255, 0.5);
   background: rgba(0, 0, 0, 0.5);
   padding: 2px 6px;
-  border-radius: 3px;
+  border-radius: 2px;
 }
 
 /* Banner Oficial */
@@ -1734,7 +1734,7 @@ html.modal-open, body.modal-open {
   letter-spacing: 0.08em; color: #fff;
   background: rgba(255, 255, 255, 0.18); backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px); padding: 2px 7px;
-  border-radius: 4px; align-self: flex-start;
+  border-radius: 2px; align-self: flex-start;
 }
 .standby-card-title {
   font-size: 13px; font-weight: 800; color: #ffffff;
@@ -1759,7 +1759,7 @@ html.modal-open, body.modal-open {
 .theme-details-accordion {
   margin-top: 4px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 2px;
   background: var(--card-2);
   overflow: hidden;
 }
@@ -1843,7 +1843,7 @@ html.modal-open, body.modal-open {
   padding: 4px 10px;
   font-size: 11px;
   font-weight: 700;
-  border-radius: 6px;
+  border-radius: 2px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.35);
   color: #ffffff;
@@ -1870,7 +1870,7 @@ html.modal-open, body.modal-open {
   padding: 64px 24px;
   background: var(--card-2);
   border: 1px dashed var(--border);
-  border-radius: 16px;
+  border-radius: 2px;
   min-height: 280px;
   gap: 12px;
 }
@@ -1937,7 +1937,7 @@ button, .btn, .tab-btn, .seg-item, .standby-pick-btn, .layout-standby-btn, .art-
 }
 .publish-panel .modal-scroll-wrap {
   padding: 26px;
-  border-radius: 18px;
+  border-radius: 2px;
 }
 .publish-body {
   display: flex;
@@ -1949,7 +1949,7 @@ button, .btn, .tab-btn, .seg-item, .standby-pick-btn, .layout-standby-btn, .art-
 }
 .publish-dropzone {
   border: 2px dashed rgba(255, 255, 255, 0.2);
-  border-radius: 14px;
+  border-radius: 2px;
   padding: 26px 16px;
   text-align: center;
   cursor: pointer;
@@ -1980,7 +1980,7 @@ button, .btn, .tab-btn, .seg-item, .standby-pick-btn, .layout-standby-btn, .art-
   padding: 12px 14px;
   background: var(--card-2);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 2px;
 }
 .publish-preview-card .preview-info {
   display: flex;
@@ -1993,7 +1993,7 @@ button, .btn, .tab-btn, .seg-item, .standby-pick-btn, .layout-standby-btn, .art-
 }
 .publish-status-box {
   padding: 11px 14px;
-  border-radius: 9px;
+  border-radius: 2px;
   font-size: 13px;
   line-height: 1.45;
 }

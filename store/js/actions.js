@@ -28,7 +28,7 @@
           '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>' +
         '</button>' +
         '<div class="modal-content" style="padding:30px 26px 28px;text-align:center">' +
-          '<div style="width:56px;height:56px;border-radius:16px;background:#ffffff;color:#000000;display:grid;place-items:center;font-size:26px;margin:0 auto 6px">▶</div>' +
+          '<div style="width:56px;height:56px;border-radius:2px;background:#ffffff;color:#000000;display:grid;place-items:center;font-size:26px;margin:0 auto 6px">▶</div>' +
           '<h3 id="fbTitle" class="display" style="margin:6px 0 4px;font-size:20px">' + U.esc(t('fb_title')) + '</h3>' +
           '<p class="muted" id="fbText" style="margin:0 0 4px;font-size:14px"></p>' +
           '<div class="tag-row" id="fbTags" style="justify-content:center;margin:10px 0 18px"></div>' +
@@ -182,7 +182,7 @@
             '</div>' +
             '<label style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:6px">' +
               U.esc(t('report_details_label')) +
-              '<textarea id="rpDetails" rows="3" maxlength="400" placeholder="' + U.esc(t('report_details_ph')) + '" style="padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.06);color:#fff;border:1px solid rgba(255,255,255,0.14);font-size:13.5px;resize:vertical;font-family:inherit"></textarea>' +
+              '<textarea id="rpDetails" rows="3" maxlength="400" placeholder="' + U.esc(t('report_details_ph')) + '" style="padding:10px 12px;border-radius:2px;background:rgba(255,255,255,0.06);color:#fff;border:1px solid rgba(255,255,255,0.14);font-size:13.5px;resize:vertical;font-family:inherit"></textarea>' +
             '</label>' +
             '<button class="btn btn-primary btn-block btn-lg" id="rpSubmit" type="button">' + U.esc(t('report_submit')) + '</button>' +
           '</div>' +

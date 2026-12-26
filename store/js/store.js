@@ -283,7 +283,7 @@
             '</div>'
           : '';
         var stageHtml =
-          '<div style="width:100%;height:260px;display:flex;align-items:center;justify-content:center;border-radius:8px;overflow:hidden;background:repeating-conic-gradient(#1f2430 0% 25%, #141822 0% 50%) 0 0 / 18px 18px;">' +
+          '<div style="width:100%;height:260px;display:flex;align-items:center;justify-content:center;border-radius:2px;overflow:hidden;background:repeating-conic-gradient(#1f2430 0% 25%, #141822 0% 50%) 0 0 / 18px 18px;">' +
             '<img src="' + U.esc(imgUrl) + '" alt="' + U.esc(p.name) + '" style="max-width:86%;max-height:86%;object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,0.45));">' +
           '</div>';
         artElAvatar.innerHTML = '<div class="anime-art-wrapper">' + switcherHtml + stageHtml + '</div>';
@@ -301,7 +301,7 @@
       document.getElementById('modalName').textContent = p.name;
       document.getElementById('modalTag').textContent = p.tagline || t('avatar_modal_subtitle');
       document.getElementById('modalExtra').innerHTML = avStates.length
-        ? '<div class="theme-extra-box" style="margin-top:8px;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);font-size:12px;color:#cbd5e1;">' +
+        ? '<div class="theme-extra-box" style="margin-top:8px;padding:10px 12px;border-radius:2px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);font-size:12px;color:#cbd5e1;">' +
             avStates.map(function (s) { return '<span class="info-chip" style="margin:2px 4px 2px 0;">' + U.esc(s.label) + '</span>'; }).join('') +
           '</div>'
         : '';

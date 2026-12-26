@@ -397,7 +397,7 @@ button, a, input, select, textarea, .btn, .tab {
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: rgba(255, 255, 255, 0.6);
@@ -439,7 +439,7 @@ button, a, input, select, textarea, .btn, .tab {
   width: 100% !important;
   padding: 13px 16px !important;
   margin-bottom: 0 !important;
-  border-radius: 12px !important;
+  border-radius: 2px !important;
   border: 1px solid rgba(255, 255, 255, 0.06) !important;
   background: rgba(255, 255, 255, 0.04) !important;
   cursor: pointer !important;
@@ -894,7 +894,7 @@ label.check {
   color: var(--muted);
   font-size: 10px;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-weight: 600;
 }
 
@@ -1182,7 +1182,7 @@ label.check {
   width: 56px;
   height: 32px;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: 2px;
   flex: 0 0 auto;
   background: var(--bg);
   border: 1px solid var(--line);
@@ -1261,7 +1261,7 @@ label.check {
 
 .msg {
   padding: 5px 8px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 12.5px;
   line-height: 1.45;
   word-break: break-word;
@@ -1345,7 +1345,7 @@ label.check {
   width: 82px;
   height: 46px;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: 2px;
   flex: 0 0 auto;
   background: var(--bg);
   border: 1px solid var(--line);
@@ -1741,7 +1741,7 @@ label.check {
   .brand .logo {
     width: 28px !important;
     height: 28px !important;
-    border-radius: 6px !important;
+    border-radius: 2px !important;
   }
   .brand-info strong {
     font-size: 13px !important;
@@ -2412,7 +2412,7 @@ label.check {
 .twitch-icon-circle {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: 2px;
   background: #9146ff;
   color: #ffffff;
   display: flex;
@@ -2484,7 +2484,7 @@ label.check {
   gap: 8px;
   background: #121215;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 2px;
   padding: 4px 8px;
 }
 .color-input-wrap input[type="color"] {
@@ -2492,7 +2492,7 @@ label.check {
   border: none;
   width: 24px;
   height: 24px;
-  border-radius: 4px;
+  border-radius: 2px;
   cursor: pointer;
   background: transparent;
   padding: 0;
@@ -2502,7 +2502,7 @@ label.check {
 }
 .color-input-wrap input[type="color"]::-webkit-color-swatch {
   border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 3px;
+  border-radius: 2px;
 }
 .color-val-text {
   font-size: 11.5px;
@@ -2555,7 +2555,7 @@ label.check {
   width: 440px;
   max-width: 100%;
   box-sizing: border-box;
-  border-radius: 14px;
+  border-radius: 2px;
   overflow: hidden !important;
   contain: paint;
   isolation: isolate;
@@ -2572,7 +2572,7 @@ label.check {
   flex: 0 0 88px;
   width: 88px;
   height: 88px;
-  border-radius: 10px;
+  border-radius: 2px;
   overflow: hidden;
   background: #09090b;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -2693,7 +2693,7 @@ label.check {
 
 /* Layouts no simulador */
 .widget-preview-stage .preview-card[data-layout="glass"] {
-  border-radius: 14px !important;
+  border-radius: 2px !important;
   backdrop-filter: blur(28px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
@@ -2728,12 +2728,12 @@ label.check {
   width: 38px !important;
   height: 38px !important;
   flex: 0 0 38px !important;
-  border-radius: 4px !important;
+  border-radius: 2px !important;
 }
 
 .widget-preview-stage .preview-card[data-layout="minimal"] {
   border: 1.5px solid var(--accent, #ffffff) !important;
-  border-radius: 6px !important;
+  border-radius: 2px !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
 }
@@ -2744,7 +2744,7 @@ label.check {
 
 .widget-preview-stage .preview-card[data-layout="neon"] {
   border: 1.5px solid var(--accent, #00f3ff) !important;
-  border-radius: 12px !important;
+  border-radius: 2px !important;
   box-shadow: 0 0 25px rgba(0, 243, 255, 0.4), 0 14px 35px rgba(0, 0, 0, 0.7) !important;
 }
 .widget-preview-stage .preview-card[data-layout="neon"] .art {
@@ -2762,13 +2762,13 @@ label.check {
   padding: 6px 12px !important;
   gap: 8px !important;
   max-width: 330px !important;
-  border-radius: 8px !important;
+  border-radius: 2px !important;
 }
 .widget-preview-stage .preview-card[data-layout="compact"] .art {
   width: 40px !important;
   height: 40px !important;
   flex: 0 0 40px !important;
-  border-radius: 6px !important;
+  border-radius: 2px !important;
 }
 .widget-preview-stage .preview-card[data-layout="compact"] .title {
   font-size: 13px !important;
@@ -2791,7 +2791,7 @@ label.check {
 }
 
 .widget-preview-stage .preview-card[data-layout="vinyl"] {
-  border-radius: 18px !important;
+  border-radius: 2px !important;
   border: 1.5px solid rgba(245, 158, 11, 0.35) !important;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(245, 158, 11, 0.2) !important;
 }
@@ -2857,7 +2857,7 @@ label.check {
   width: 100%;
   height: 38px;
   background: #111114;
-  border-radius: 6px;
+  border-radius: 2px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   align-items: center;
@@ -2871,7 +2871,7 @@ label.check {
   height: 22px;
   flex: 0 0 22px;
   background: #27272a;
-  border-radius: 3px;
+  border-radius: 2px;
   border: 1px solid rgba(255, 255, 255, 0.15);
 }
 .mm-art.mm-circle {
@@ -2927,7 +2927,7 @@ label.check {
   padding: 2px 5px;
 }
 .mockup-vinyl {
-  border-radius: 10px;
+  border-radius: 2px;
   border-color: rgba(245, 158, 11, 0.5);
 }
 
@@ -3069,7 +3069,7 @@ label.check {
 .bot-avatar-lg {
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: 2px;
   background: #18181b;
   border: 2px solid rgba(88, 101, 242, 0.4);
   box-shadow: 0 4px 14px rgba(88, 101, 242, 0.25);
@@ -3170,7 +3170,7 @@ label.check {
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: 2px;
   font-size: 11.5px;
   font-weight: 700;
 }
@@ -3234,7 +3234,7 @@ label.check {
   font-size: 11.5px;
   font-weight: 700;
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: 2px;
 }
 .platform-pill.twitch {
   color: #a970ff;
@@ -3260,7 +3260,7 @@ label.check {
   width: 100%;
   font-size: 12px;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: 2px;
   box-sizing: border-box;
 }
 @keyframes livePulse {
@@ -3335,7 +3335,7 @@ label.check {
 .tag-btn {
   background: var(--card-hover);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 2px;
   padding: 2px 8px;
   font-size: 11px;
   font-family: ui-monospace, Menlo, monospace;
@@ -3358,7 +3358,7 @@ label.check {
 .color-swatch-btn {
   width: 26px;
   height: 26px;
-  border-radius: 6px;
+  border-radius: 2px;
   border: 2px solid transparent;
   cursor: pointer;
   transition: transform .15s ease;
@@ -3479,7 +3479,7 @@ label.check {
   font-size: 9px;
   font-weight: 700;
   padding: 1px 4px;
-  border-radius: 3px;
+  border-radius: 2px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -3498,13 +3498,13 @@ label.check {
 .dc-mention {
   background: var(--discord-mention);
   color: var(--discord-mention-text);
-  border-radius: 3px;
+  border-radius: 2px;
   padding: 0 4px;
   font-weight: 500;
 }
 .dc-embed {
   background: var(--discord-darker);
-  border-radius: 4px;
+  border-radius: 2px;
   border-left: 4px solid var(--twitch-purple);
   padding: 12px 16px;
   display: flex;
@@ -3557,7 +3557,7 @@ label.check {
 }
 .dc-embed-thumb {
   width: 100%;
-  border-radius: 6px;
+  border-radius: 2px;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   margin-top: 4px;
@@ -3590,7 +3590,7 @@ label.check {
   justify-content: center;
   gap: 7px;
   padding: 8px 16px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: #4e5058;
   color: #f2f3f5 !important;
   font-size: 13px;
@@ -3623,7 +3623,7 @@ label.check {
   width: 100%;
   background: #121216;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 16px;
+  border-radius: 2px;
   padding: 36px 28px;
   text-align: center;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(145, 70, 255, 0.15);
@@ -3633,7 +3633,7 @@ label.check {
   width: 64px;
   height: 64px;
   margin: 0 auto 18px;
-  border-radius: 14px;
+  border-radius: 2px;
   overflow: hidden;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.15);
@@ -3662,7 +3662,7 @@ label.check {
   justify-content: center;
   padding: 12px 20px;
   font-size: 14.5px;
-  border-radius: 8px;
+  border-radius: 2px;
   box-sizing: border-box;
 }
 .auth-gate-footer {
@@ -3675,7 +3675,7 @@ label.check {
 /* ============================================================ ABA IA STUDIO */
 #tab-ia .ai-preset-btn {
   transition: all 0.15s ease;
-  border-radius: 8px;
+  border-radius: 2px;
   border: 1px solid var(--line);
   background: var(--bg);
 }

@@ -80,7 +80,7 @@
     <p data-i18n="auth_desc">Acesse o painel para gerenciar a fila de músicas, comandos e notificações do Alive Bot no seu canal.</p>
 
     <!-- Botão Oficial: Entrar com a Twitch -->
-    <button class="btn twitch-btn large" id="btnAuthQuickStreamer" type="button" style="width:100%;margin-bottom:12px;justify-content:center;background:#9146FF;color:#fff;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:8px;border:none;cursor:pointer;">
+    <button class="btn twitch-btn large" id="btnAuthQuickStreamer" type="button" style="width:100%;margin-bottom:12px;justify-content:center;background:#9146FF;color:#fff;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:2px;border:none;cursor:pointer;">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>
       <span data-i18n="auth_btn">Entrar com a Twitch</span>
     </button>
@@ -210,7 +210,7 @@
   </div>
 
   <div class="top-actions">
-    <select id="cfgLangTop" aria-label="Idioma" style="background:rgba(255,255,255,0.06);color:#e4e4e7;border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:6px 8px;font-size:12px;font-weight:600;cursor:pointer;outline:none;">
+    <select id="cfgLangTop" aria-label="Idioma" style="background:rgba(255,255,255,0.06);color:#e4e4e7;border:1px solid rgba(255,255,255,0.12);border-radius:2px;padding:6px 8px;font-size:12px;font-weight:600;cursor:pointer;outline:none;">
       <option value="pt">PT</option>
       <option value="en">EN</option>
       <option value="es">ES</option>
@@ -582,7 +582,7 @@
 
           <button type="button" class="visual-choice-card" data-layout="compact">
             <div class="mini-mockup mockup-compact">
-              <div class="mm-art" style="width: 18px; height: 18px; flex: 0 0 18px; border-radius: 4px;"></div>
+              <div class="mm-art" style="width: 18px; height: 18px; flex: 0 0 18px; border-radius: 2px;"></div>
               <div class="mm-lines">
                 <div class="mm-line" style="width: 60%; height: 4px;"></div>
                 <div class="mm-bar" style="height: 2px;"></div>
@@ -890,7 +890,7 @@
       <div class="bot-info">
         <h2>
           <span>Alive IA Studio</span>
-          <span class="badge" id="aiStatusBadge" style="font-size:11px; padding:2px 8px; border-radius:4px; font-weight:700; background:rgba(0,243,255,0.15); color:#00f3ff; border:1px solid rgba(0,243,255,0.3);">
+          <span class="badge" id="aiStatusBadge" style="font-size:11px; padding:2px 8px; border-radius:2px; font-weight:700; background:rgba(0,243,255,0.15); color:#00f3ff; border:1px solid rgba(0,243,255,0.3);">
             ● ATIVA NO CHAT
           </span>
         </h2>
@@ -898,7 +898,7 @@
       </div>
     </div>
     <div class="bot-actions" style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-      <label class="check" style="cursor: pointer; background: rgba(255, 255, 255, 0.04); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);">
+      <label class="check" style="cursor: pointer; background: rgba(255, 255, 255, 0.04); padding: 8px 14px; border-radius: 2px; border: 1px solid var(--line);">
         <input type="checkbox" id="cfgAiEnabled" style="cursor: pointer;">
         <span style="font-weight: 600;">Habilitar IA no Chat</span>
       </label>
@@ -968,7 +968,7 @@
             <label for="cfgAiSystem" style="font-size: 12px; font-weight: 700;">Instruções de Personalidade (Prompt Livre)</label>
             <span id="aiPromptCharCount" style="font-size: 11px; color: var(--muted);">0 / 4000</span>
           </div>
-          <textarea id="cfgAiSystem" rows="7" style="width: 100%; border-radius: 8px; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--line); color: var(--white); font-size: 13px; line-height: 1.45; resize: vertical; box-sizing: border-box; font-family: inherit;" placeholder="Ex: Você é doce e super amigável com todos, usa gírias de streamer, trata quem pede músicas com muito carinho e adora animes..."></textarea>
+          <textarea id="cfgAiSystem" rows="7" style="width: 100%; border-radius: 2px; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--line); color: var(--white); font-size: 13px; line-height: 1.45; resize: vertical; box-sizing: border-box; font-family: inherit;" placeholder="Ex: Você é doce e super amigável com todos, usa gírias de streamer, trata quem pede músicas com muito carinho e adora animes..."></textarea>
           <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">
             Dica: Comandos como <code>!play</code>, <code>!skip</code>, <code>!pausar</code> e regras de controle já são integrados nativamente pelo bot. Defina aqui o tom, a atitude e como ela se comunica.
           </div>
@@ -1008,7 +1008,7 @@
         </div>
 
         <!-- Balão de Simulação do Chat da Twitch -->
-        <div id="aiChatSimulator" style="margin-top: 14px; background: #0e0e10; border: 1px solid #26262c; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 80px;">
+        <div id="aiChatSimulator" style="margin-top: 14px; background: #0e0e10; border: 1px solid #26262c; border-radius: 2px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 80px;">
           <div style="font-size: 10.5px; color: #71717a; text-transform: uppercase; letter-spacing: 0.05em; display: flex; justify-content: space-between;">
             <span>Prévia no Chat da Twitch</span>
             <span id="aiSimStatus">Pronto</span>
@@ -1066,7 +1066,7 @@
       <div class="bot-info">
         <h2>
           <span>Discord Bot Oficial</span>
-          <span style="font-size:11px;background:#3f3f46;padding:2px 6px;border-radius:4px;color:#e4e4e7;">APP OFICIAL</span>
+          <span style="font-size:11px;background:#3f3f46;padding:2px 6px;border-radius:2px;color:#e4e4e7;">APP OFICIAL</span>
         </h2>
         <p>Avisos automáticos de live no seu servidor do Discord com banner, status e menções configuráveis.</p>
       </div>
