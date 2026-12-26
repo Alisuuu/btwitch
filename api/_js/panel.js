@@ -936,7 +936,7 @@ function buildAuthUrl(clientId) {
     `?client_id=${encodeURIComponent(cid)}` +
     `&redirect_uri=${encodeURIComponent(redirect)}` +
     '&response_type=token' +
-    `&scope=${encodeURIComponent('chat:read chat:edit channel:manage:broadcast moderator:read:followers moderator:manage:banned_users moderator:manage:shoutouts clips:edit')}` +
+    `&scope=${encodeURIComponent('chat:read chat:edit channel:manage:broadcast moderator:read:followers moderator:manage:banned_users moderator:manage:shoutouts moderator:manage:chat_settings moderator:manage:chat_messages channel:manage:polls channel:manage:predictions channel:manage:raids clips:edit')}` +
     '&force_verify=true';
 }
 window.buildAuthUrl = buildAuthUrl;

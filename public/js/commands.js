@@ -33,6 +33,35 @@ export const COMMANDS = [
   { id: 'automod',    cmd: '!automod',    aliases: [],                                      who: 'mod', desc: 'Configurar filtros automáticos (links, caps, on/off)', usage: '!automod <on|off|links|caps> [on|off]' },
   { id: 'sorteio',    cmd: '!sorteio',    aliases: ['!raffle', '!giveaway'],                who: 'mod', desc: 'Criar e sortear um giveaway no chat', usage: '!sorteio <iniciar [prêmio]|sortear|cancelar|status>' },
   { id: 'entrar',     cmd: '!entrar',     aliases: ['!participar', '!join', '!enter'],      who: 'all', desc: 'Participar do sorteio aberto no chat', usage: '!entrar' },
+  { id: 'editcom',    cmd: '!editcom',    aliases: ['!editarcom'],                          who: 'mod', desc: 'Editar um comando personalizado existente', usage: '!editcom <nome> <nova resposta>' },
+  { id: 'setcd',      cmd: '!setcd',      aliases: ['!setcooldown'],                        who: 'mod', desc: 'Definir cooldown (segundos) de um comando personalizado', usage: '!setcd <nome> <segundos>' },
+  { id: 'setlevel',   cmd: '!setlevel',   aliases: ['!setperm'],                            who: 'mod', desc: 'Definir quem pode usar um comando (all/vip/mod/streamer)', usage: '!setlevel <nome> <all|vip|mod|streamer>' },
+  { id: '8ball',      cmd: '!8ball',      aliases: ['!bola8', '!perguntar'],                who: 'all', desc: 'Fazer uma pergunta para a bola mágica 8', usage: '!8ball <pergunta>' },
+  { id: 'dado',       cmd: '!dado',       aliases: ['!dice', '!roll'],                      who: 'all', desc: 'Rolar um dado (padrão 6 lados)', usage: '!dado [lados]' },
+  { id: 'moeda',      cmd: '!moeda',      aliases: ['!coin', '!flip', '!caraoucoroa'],      who: 'all', desc: 'Jogar cara ou coroa', usage: '!moeda' },
+  { id: 'abraco',     cmd: '!abraco',     aliases: ['!abraço', '!hug', '!beijo', '!kiss', '!tapa', '!slap'], who: 'all', desc: 'Enviar uma interação social para alguém no chat', usage: '!abraco <@usuário>' },
+  { id: 'quote',      cmd: '!quote',      aliases: ['!frase', '!citacao', '!citação'],      who: 'all', desc: 'Exibir uma frase salva do canal', usage: '!quote [número]' },
+  { id: 'addquote',   cmd: '!addquote',   aliases: ['!addfrase'],                           who: 'mod', desc: 'Salvar uma nova frase marcante da live', usage: '!addquote <frase>' },
+  { id: 'delquote',   cmd: '!delquote',   aliases: ['!delfrase'],                           who: 'mod', desc: 'Apagar uma frase salva pelo número', usage: '!delquote <número>' },
+  { id: 'contador',   cmd: '!contador',   aliases: ['!counter', '!mortes', '!deaths', '!wins', '!vitorias', '!vitórias'], who: 'all', desc: 'Ver ou alterar contadores (mods usam + / - / reset / valor)', usage: '!mortes [+|-|reset] | !contador <nome> [+|-|reset|N]' },
+  { id: 'watchtime',  cmd: '!watchtime',  aliases: ['!tempoassistido'],                     who: 'all', desc: 'Ver tempo estimado acompanhando o chat', usage: '!watchtime [@usuário]' },
+  { id: 'top',        cmd: '!top',        aliases: ['!ranking', '!leaderboard'],            who: 'all', desc: 'Ver o ranking de pontos e atividade do chat', usage: '!top' },
+  { id: 'pontos',     cmd: '!pontos',     aliases: ['!points', '!saldo'],                   who: 'all', desc: 'Ver seus pontos acumulados no chat', usage: '!pontos [@usuário]' },
+  { id: 'duelo',      cmd: '!duelo',      aliases: ['!duel', '!apostar'],                   who: 'all', desc: 'Duelar apostando pontos com outro viewer', usage: '!duelo <@usuário> <pontos>' },
+  { id: 'timeout',    cmd: '!timeout',    aliases: ['!to', '!mute'],                        who: 'mod', desc: 'Aplicar timeout em um usuário no chat', usage: '!timeout <@usuário> [segundos] [motivo]' },
+  { id: 'ban',        cmd: '!ban',        aliases: [],                                      who: 'mod', desc: 'Banir um usuário do chat', usage: '!ban <@usuário> [motivo]' },
+  { id: 'unban',      cmd: '!unban',      aliases: ['!desban'],                             who: 'mod', desc: 'Remover banimento/timeout de um usuário', usage: '!unban <@usuário>' },
+  { id: 'slow',       cmd: '!slow',       aliases: ['!slowmode'],                           who: 'mod', desc: 'Ativar/desativar modo lento no chat', usage: '!slow <segundos|off>' },
+  { id: 'subonly',    cmd: '!subonly',    aliases: ['!subs'],                               who: 'mod', desc: 'Ativar/desativar chat exclusivo para inscritos', usage: '!subonly <on|off>' },
+  { id: 'emoteonly',  cmd: '!emoteonly',  aliases: ['!emotes'],                             who: 'mod', desc: 'Ativar/desativar chat apenas de emotes', usage: '!emoteonly <on|off>' },
+  { id: 'clearchat',  cmd: '!clearchat',  aliases: ['!limparchat'],                         who: 'mod', desc: 'Limpar todas as mensagens do chat', usage: '!clearchat' },
+  { id: 'nuke',       cmd: '!nuke',       aliases: [],                                      who: 'mod', desc: 'Dar timeout em massa em quem digitou uma palavra nos últimos 60s', usage: '!nuke <palavra> [segundos]' },
+  { id: 'raid',       cmd: '!raid',       aliases: ['!unraid'],                             who: 'mod', desc: 'Iniciar ou cancelar uma raid na Twitch', usage: '!raid <@canal> | !unraid' },
+  { id: 'poll',       cmd: '!enquete',    aliases: ['!poll'],                               who: 'mod', desc: 'Criar enquete no chat (Twitch ou local)', usage: '!enquete "Pergunta" Op1 | Op2 | encerrar' },
+  { id: 'votar',      cmd: '!votar',      aliases: ['!vote'],                               who: 'all', desc: 'Votar na enquete aberta no chat', usage: '!votar <número>' },
+  { id: 'pred',       cmd: '!aposta',     aliases: ['!pred', '!prediction'],                who: 'mod', desc: 'Criar ou encerrar prediction na Twitch', usage: '!aposta "Pergunta" Sim | Não' },
+  { id: 'marker',     cmd: '!marker',     aliases: ['!marcador'],                           who: 'mod', desc: 'Criar um marcador na gravação/VOD da live', usage: '!marker [descrição]' },
+  { id: 'schedule',   cmd: '!schedule',   aliases: ['!agenda'],                             who: 'all', desc: 'Ver a próxima live agendada no canal', usage: '!schedule' },
 ];
 
 export function buildSystemPrompt(customPersonality = '', lang = 'pt') {
@@ -333,6 +362,9 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
   const recentSent = [];
   const permittedUsers = new Map(); // login -> expiresAtMs
   const giveaway = { active: false, prize: '', entries: new Map() }; // key -> displayName
+  const localPoll = { active: false, title: '', options: [], votes: new Map() }; // key -> optionIdx
+  const recentMessages = []; // { login, userId, text, at } para !nuke
+  const userSeenAt = new Map(); // login -> lastMsgMs para !watchtime / !pontos
 
   function getTwitchAuth() {
     const cfg = store.state?.config || {};
@@ -1500,6 +1532,44 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
             const sArgs = sorteioMatch[1] ? sorteioMatch[1].trim().split(/\s+/) : ['status'];
             cmdSorteio(sArgs, aiMsgContext);
           }
+
+          // 18. !editcom / !setcd / !setlevel / !addquote / !delquote / moderação / enquete / marker / raid
+          const editcomMatch = clean.match(/(?:^|\s)!(?:editcom|editarcom)\s+([a-z0-9_!]+)\s+([^\n\r!]+)/i);
+          if (editcomMatch) {
+            cmdEditcom([editcomMatch[1].trim(), ...editcomMatch[2].trim().split(/\s+/)], aiMsgContext);
+          }
+          const setcdMatch = clean.match(/(?:^|\s)!(?:setcd|setcooldown)\s+([a-z0-9_!]+)\s+(\d+)/i);
+          if (setcdMatch) cmdSetcd([setcdMatch[1], setcdMatch[2]], aiMsgContext);
+          const setlvlMatch = clean.match(/(?:^|\s)!(?:setlevel|setperm)\s+([a-z0-9_!]+)\s+(all|vip|mod|streamer)/i);
+          if (setlvlMatch) cmdSetlevel([setlvlMatch[1], setlvlMatch[2]], aiMsgContext);
+          const addqMatch = clean.match(/(?:^|\s)!(?:addquote|addfrase)\s+([^\n\r!]+)/i);
+          if (addqMatch) cmdAddquote(addqMatch[1].trim().split(/\s+/), aiMsgContext);
+          const delqMatch = clean.match(/(?:^|\s)!(?:delquote|delfrase)\s+(\d+)/i);
+          if (delqMatch) cmdDelquote([delqMatch[1]], aiMsgContext);
+          const toMatch = clean.match(/(?:^|\s)!(?:timeout|to|mute)\s+(@?[a-z0-9_]{2,25})(?:\s+(\d+))?(?:\s+([^\n\r!]+))?/i);
+          if (toMatch) await cmdTimeout([toMatch[1], toMatch[2] || '600', ...(toMatch[3] ? toMatch[3].split(/\s+/) : [])], aiMsgContext);
+          const banMatch = clean.match(/(?:^|\s)!ban\s+(@?[a-z0-9_]{2,25})(?:\s+([^\n\r!]+))?/i);
+          if (banMatch) await cmdBan([banMatch[1], ...(banMatch[2] ? banMatch[2].split(/\s+/) : [])], aiMsgContext);
+          const unbanMatch = clean.match(/(?:^|\s)!(?:unban|desban)\s+(@?[a-z0-9_]{2,25})/i);
+          if (unbanMatch) await cmdUnban([unbanMatch[1]], aiMsgContext);
+          const slowMatch = clean.match(/(?:^|\s)!(?:slow|slowmode)(?:\s+(off|\d+))?/i);
+          if (slowMatch) await cmdSlow(slowMatch[1] ? [slowMatch[1]] : ['5'], aiMsgContext);
+          const subonlyMatch = clean.match(/(?:^|\s)!(?:subonly|subs)(?:\s+(on|off))?/i);
+          if (subonlyMatch) await cmdSubonly(subonlyMatch[1] ? [subonlyMatch[1]] : ['on'], aiMsgContext);
+          const emoteonlyMatch = clean.match(/(?:^|\s)!(?:emoteonly|emotes)(?:\s+(on|off))?/i);
+          if (emoteonlyMatch) await cmdEmoteonly(emoteonlyMatch[1] ? [emoteonlyMatch[1]] : ['on'], aiMsgContext);
+          if (/(?:^|\s)!(?:clearchat|limparchat)\b/i.test(clean)) await cmdClearchat([], aiMsgContext);
+          const nukeMatch = clean.match(/(?:^|\s)!nuke\s+([^\s!]+)(?:\s+(\d+))?/i);
+          if (nukeMatch) await cmdNuke([nukeMatch[1], nukeMatch[2] || '60'], aiMsgContext);
+          const raidMatch = clean.match(/(?:^|\s)!raid\s+(@?[a-z0-9_]{2,25})/i);
+          if (raidMatch) await cmdRaid([raidMatch[1]], aiMsgContext);
+          if (/(?:^|\s)!unraid\b/i.test(clean)) await cmdRaid([], { ...aiMsgContext, invokedName: 'unraid' });
+          const pollMatch = clean.match(/(?:^|\s)!(?:enquete|poll)\s+([^\n\r!]+)/i);
+          if (pollMatch) await cmdPoll(pollMatch[1].trim().split(/\s+/), aiMsgContext);
+          const markerMatch = clean.match(/(?:^|\s)!(?:marker|marcador)(?:\s+([^\n\r!]+))?/i);
+          if (markerMatch) await cmdMarker(markerMatch[1] ? markerMatch[1].trim().split(/\s+/) : [], aiMsgContext);
+          const cntModMatch = clean.match(/(?:^|\s)!(mortes|deaths|wins|vitorias|vitórias|contador|counter)\s+([^\n\r!]+)/i);
+          if (cntModMatch) cmdContador(cntModMatch[2].trim().split(/\s+/), { ...aiMsgContext, invokedName: cntModMatch[1].toLowerCase() });
         }
 
         // Comandos de baixo risco liberados para qualquer pessoa via IA
@@ -1541,6 +1611,19 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
         if (/(?:^|\s)!(?:entrar|participar|join|enter)\b/i.test(clean)) {
           cmdEntrar([], aiMsgContext);
         }
+        const ballMatch = clean.match(/(?:^|\s)!(?:8ball|bola8|perguntar)\s+([^\n\r!]+)/i);
+        if (ballMatch) cmd8ball(ballMatch[1].trim().split(/\s+/), aiMsgContext);
+        const dadoMatch = clean.match(/(?:^|\s)!(?:dado|dice|roll)(?:\s+([a-z0-9]+))?/i);
+        if (dadoMatch) cmdDado(dadoMatch[1] ? [dadoMatch[1]] : [], aiMsgContext);
+        if (/(?:^|\s)!(?:moeda|coin|flip|caraoucoroa)\b/i.test(clean)) cmdMoeda([], aiMsgContext);
+        const qMatch = clean.match(/(?:^|\s)!(?:quote|frase|citacao|citação)(?:\s+(\d+))?/i);
+        if (qMatch) cmdQuote(qMatch[1] ? [qMatch[1]] : [], aiMsgContext);
+        if (/(?:^|\s)!(?:top|ranking|leaderboard)\b/i.test(clean)) cmdTop([], aiMsgContext);
+        if (/(?:^|\s)!(?:pontos|points|saldo)\b/i.test(clean)) cmdPontos([], aiMsgContext);
+        if (/(?:^|\s)!(?:watchtime|tempoassistido)\b/i.test(clean)) cmdWatchtime([], aiMsgContext);
+        if (/(?:^|\s)!(?:schedule|agenda)\b/i.test(clean)) await cmdSchedule([], aiMsgContext);
+        const voteMatch = clean.match(/(?:^|\s)!(?:votar|vote)\s+(\d+)/i);
+        if (voteMatch) cmdVotar([voteMatch[1]], aiMsgContext);
       } catch (e) {
         console.warn('[alive ia actions error]', e);
       }
@@ -1559,7 +1642,7 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     // Limpa comandos !play e comandos administrativos brutos da resposta conversacional para não poluir
     let textReply = clean
       .replace(/!play\s+[^\n\r!]+/gi, '')
-      .replace(/!(?:addcom\s+[a-z0-9_!]+\s+[^\n\r!]+|delcom\s+[a-z0-9_!]+|(?:categoria|cat|game|jogo|category|setgame|setcategory)\s+[^\n\r!]+|(?:title|titulo|título)(?:\s+[^\n\r!]+)?|(?:so|shoutout|salve)\s+@?[a-z0-9_]+|(?:permit|permitir)\s+@?[a-z0-9_]+|automod\s+[^\n\r!]+|(?:sorteio|raffle|giveaway)(?:\s+[^\n\r!]+)?|(?:followage|seguindo|follow)(?:\s+@?[a-z0-9_]+)?|(?:accountage|conta|criada)(?:\s+@?[a-z0-9_]+)?|uptime|tempo|online|clip|clipe|lurk|unlurk|vanish|limparme|entrar|participar|join|enter)\b/gi, '')
+      .replace(/!(?:addcom\s+[a-z0-9_!]+\s+[^\n\r!]+|editcom\s+[a-z0-9_!]+\s+[^\n\r!]+|editarcom\s+[a-z0-9_!]+\s+[^\n\r!]+|delcom\s+[a-z0-9_!]+|(?:setcd|setcooldown)\s+[a-z0-9_!]+\s+\d+|(?:setlevel|setperm)\s+[a-z0-9_!]+\s+(?:all|vip|mod|streamer)|(?:categoria|cat|game|jogo|category|setgame|setcategory)\s+[^\n\r!]+|(?:title|titulo|título)(?:\s+[^\n\r!]+)?|(?:so|shoutout|salve)\s+@?[a-z0-9_]+|(?:permit|permitir)\s+@?[a-z0-9_]+|automod\s+[^\n\r!]+|(?:sorteio|raffle|giveaway)(?:\s+[^\n\r!]+)?|(?:followage|seguindo|follow)(?:\s+@?[a-z0-9_]+)?|(?:accountage|conta|criada)(?:\s+@?[a-z0-9_]+)?|(?:timeout|to|mute)\s+@?[a-z0-9_]+(?:\s+[^\n\r!]+)?|ban\s+@?[a-z0-9_]+(?:\s+[^\n\r!]+)?|(?:unban|desban)\s+@?[a-z0-9_]+|(?:slow|slowmode)(?:\s+[^\n\r!]+)?|(?:subonly|subs)(?:\s+[^\n\r!]+)?|(?:emoteonly|emotes)(?:\s+[^\n\r!]+)?|clearchat|limparchat|nuke\s+[^\n\r!]+|raid\s+@?[a-z0-9_]+|unraid|(?:enquete|poll)(?:\s+[^\n\r!]+)?|(?:votar|vote)\s+\d+|(?:marker|marcador)(?:\s+[^\n\r!]+)?|(?:addquote|addfrase)\s+[^\n\r!]+|(?:delquote|delfrase)\s+\d+|(?:quote|frase|citacao|citação)(?:\s+\d+)?|(?:8ball|bola8|perguntar)\s+[^\n\r!]+|(?:dado|dice|roll)(?:\s+[a-z0-9]+)?|moeda|coin|flip|caraoucoroa|(?:mortes|deaths|wins|vitorias|vitórias|contador|counter)(?:\s+[^\n\r!]+)?|top|ranking|leaderboard|pontos|points|saldo|watchtime|tempoassistido|schedule|agenda|uptime|tempo|online|clip|clipe|lurk|unlurk|vanish|limparme|entrar|participar|join|enter)\b/gi, '')
       .replace(/\s+/g, ' ')
       .trim();
     const wantsTts = /(?:^|\s)!tts\b/i.test(textReply);
@@ -2138,6 +2221,505 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     giveaway.entries.set(key, msg.displayName || msg.login || key);
   }
 
+  function cmdEditcom(args, msg) {
+    const rawName = (args[0] || '').replace(/^!/, '').toLowerCase();
+    const reply = args.slice(1).join(' ').trim();
+    if (!rawName || !reply) {
+      return send(L(
+        `@${msg.displayName}, use: !editcom <nome> <nova resposta>`,
+        `@${msg.displayName}, use: !editcom <name> <new reply>`,
+        `@${msg.displayName}, usa: !editcom <nombre> <nueva respuesta>`
+      ));
+    }
+    if (!store.state.config.custom?.[rawName]) {
+      return send(L(
+        `Comando !${rawName} não existe. Use !addcom !${rawName} <resposta>.`,
+        `Command !${rawName} does not exist. Use !addcom !${rawName} <reply>.`,
+        `El comando !${rawName} no existe. Usa !addcom !${rawName} <respuesta>.`
+      ));
+    }
+    store.update((st) => {
+      st.config.custom[rawName] = { ...st.config.custom[rawName], text: reply };
+    });
+    return send(L(
+      `Comando !${rawName} atualizado com sucesso!`,
+      `Command !${rawName} updated!`,
+      `¡Comando !${rawName} actualizado!`
+    ));
+  }
+
+  function cmdSetcd(args, msg) {
+    const rawName = (args[0] || '').replace(/^!/, '').toLowerCase();
+    const sec = Number(args[1]);
+    if (!rawName || !Number.isFinite(sec) || sec < 0 || sec > 3600) {
+      return send(L(
+        `@${msg.displayName}, use: !setcd <comando> <segundos (0-3600)>`,
+        `@${msg.displayName}, use: !setcd <command> <seconds (0-3600)>`,
+        `@${msg.displayName}, usa: !setcd <comando> <segundos (0-3600)>`
+      ));
+    }
+    if (!store.state.config.custom?.[rawName]) {
+      return send(L(`Comando !${rawName} não encontrado.`, `Command !${rawName} not found.`, `Comando !${rawName} no encontrado.`));
+    }
+    const cd = Math.round(sec);
+    store.update((st) => {
+      st.config.custom[rawName] = { ...st.config.custom[rawName], cd };
+    });
+    return send(L(`Cooldown de !${rawName} definido para ${cd}s.`, `Cooldown for !${rawName} set to ${cd}s.`, `Cooldown de !${rawName} fijado en ${cd}s.`));
+  }
+
+  function cmdSetlevel(args, msg) {
+    const rawName = (args[0] || '').replace(/^!/, '').toLowerCase();
+    const lvl = String(args[1] || '').toLowerCase();
+    if (!rawName || !['all', 'vip', 'mod', 'streamer'].includes(lvl)) {
+      return send(L(
+        `@${msg.displayName}, use: !setlevel <comando> <all|vip|mod|streamer>`,
+        `@${msg.displayName}, use: !setlevel <command> <all|vip|mod|streamer>`,
+        `@${msg.displayName}, usa: !setlevel <comando> <all|vip|mod|streamer>`
+      ));
+    }
+    const meta = ALIASES.get(rawName);
+    if (meta) {
+      store.update((st) => {
+        st.config.cmdPermissions = { ...(st.config.cmdPermissions || {}), [meta.id]: lvl };
+      });
+      return send(L(`Permissão de !${meta.cmd.replace(/^!/, '')} definida para: ${lvl}.`, `Permission for ${meta.cmd} set to: ${lvl}.`, `Permiso de ${meta.cmd} fijado en: ${lvl}.`));
+    }
+    if (store.state.config.custom?.[rawName]) {
+      store.update((st) => {
+        st.config.custom[rawName] = { ...st.config.custom[rawName], perm: lvl, modsOnly: lvl === 'mod' || lvl === 'streamer' ? 1 : 0 };
+      });
+      return send(L(`Permissão de !${rawName} definida para: ${lvl}.`, `Permission for !${rawName} set to: ${lvl}.`, `Permiso de !${rawName} fijado en: ${lvl}.`));
+    }
+    return send(L(`Comando !${rawName} não encontrado.`, `Command !${rawName} not found.`, `Comando !${rawName} no encontrado.`));
+  }
+
+  function cmd8ball(args, msg) {
+    if (!cooldownOk(msg, '8ball', 3)) return;
+    if (!args.length) {
+      return send(L(`@${msg.displayName}, pergunte algo! Ex: !8ball Vou ganhar hoje?`, `@${msg.displayName}, ask something! Ex: !8ball Will I win today?`, `@${msg.displayName}, ¡pregunta algo! Ej: !8ball ¿Ganaré hoy?`));
+    }
+    const answers = L(
+      ['Com certeza!', 'Sem dúvida alguma.', 'Sim, pode apostar!', 'As chances são boas.', 'Melhor não contar com isso.', 'Pergunte de novo mais tarde.', 'Difícil dizer agora...', 'Não.', 'Minhas fontes dizem que não.', 'Definitivamente não!'],
+      ['It is certain!', 'Without a doubt.', 'Yes, definitely!', 'Signs point to yes.', 'Better not count on it.', 'Ask again later.', 'Hard to tell right now...', 'No.', 'My sources say no.', 'Definitely not!'],
+      ['¡Por supuesto!', 'Sin duda alguna.', '¡Sí, definitivamente!', 'Las señales dicen que sí.', 'Mejor no contar con ello.', 'Pregunta de nuevo más tarde.', 'Difícil de decir ahora...', 'No.', 'Mis fuentes dicen que no.', '¡Definitivamente no!']
+    );
+    const pick = answers[Math.floor(Math.random() * answers.length)];
+    return send(`@${msg.displayName}, ${pick}`);
+  }
+
+  function cmdDado(args, msg) {
+    if (!cooldownOk(msg, 'dado', 2)) return;
+    const raw = String(args[0] || '6').replace(/^d/i, '');
+    const sides = Math.max(2, Math.min(1000, parseInt(raw, 10) || 6));
+    const res = 1 + Math.floor(Math.random() * sides);
+    return send(L(
+      `@${msg.displayName} rolou um dado de ${sides} lados e tirou: ${res}!`,
+      `@${msg.displayName} rolled a d${sides} and got: ${res}!`,
+      `@${msg.displayName} lanzó un dado de ${sides} caras y sacó: ${res}!`
+    ));
+  }
+
+  function cmdMoeda(args, msg) {
+    if (!cooldownOk(msg, 'moeda', 2)) return;
+    const cara = Math.random() < 0.5;
+    return send(L(
+      `@${msg.displayName} jogou a moeda e deu: ${cara ? 'CARA' : 'COROA'}!`,
+      `@${msg.displayName} flipped a coin: ${cara ? 'HEADS' : 'TAILS'}!`,
+      `@${msg.displayName} lanzó la moneda y salió: ${cara ? 'CARA' : 'CRUZ'}!`
+    ));
+  }
+
+  function cmdAbraco(args, msg) {
+    if (!cooldownOk(msg, 'abraco', 3)) return;
+    const target = String(args[0] || '').replace(/^@/, '').trim();
+    if (!target) {
+      return send(L(`@${msg.displayName}, marque alguém!`, `@${msg.displayName}, tag someone!`, `@${msg.displayName}, ¡etiqueta a alguien!`));
+    }
+    const inv = String(msg.invokedName || 'abraco').toLowerCase();
+    if (inv === 'beijo' || inv === 'kiss') {
+      return send(L(`@${msg.displayName} mandou um beijo para @${target}!`, `@${msg.displayName} sent a kiss to @${target}!`, `@${msg.displayName} mandó un beso a @${target}!`));
+    }
+    if (inv === 'tapa' || inv === 'slap') {
+      return send(L(`@${msg.displayName} deu um tapa em @${target}!`, `@${msg.displayName} slapped @${target}!`, `@${msg.displayName} le dio una bofetada a @${target}!`));
+    }
+    return send(L(`@${msg.displayName} deu um abraço apertado em @${target}!`, `@${msg.displayName} gave @${target} a big hug!`, `@${msg.displayName} le dio un fuerte abrazo a @${target}!`));
+  }
+
+  function cmdQuote(args, msg) {
+    if (!cooldownOk(msg, 'quote', 3)) return;
+    const quotes = Array.isArray(store.state?.config?.quotes) ? store.state.config.quotes : [];
+    if (!quotes.length) {
+      return send(L('Nenhuma frase salva ainda. Mods podem usar !addquote <frase>.', 'No quotes saved yet. Mods can use !addquote <quote>.', 'Aún no hay frases guardadas. Los mods pueden usar !addquote <frase>.'));
+    }
+    const idxArg = parseInt(args[0], 10);
+    const idx = Number.isFinite(idxArg) && idxArg >= 1 && idxArg <= quotes.length
+      ? idxArg - 1
+      : Math.floor(Math.random() * quotes.length);
+    const q = quotes[idx];
+    return send(`#${idx + 1}: "${q.text}"`);
+  }
+
+  function cmdAddquote(args, msg) {
+    const txt = args.join(' ').trim();
+    if (!txt) {
+      return send(L(`@${msg.displayName}, use: !addquote <frase>`, `@${msg.displayName}, use: !addquote <quote>`, `@${msg.displayName}, usa: !addquote <frase>`));
+    }
+    let total = 0;
+    store.update((st) => {
+      const list = Array.isArray(st.config.quotes) ? [...st.config.quotes] : [];
+      list.push({ text: txt.slice(0, 260), addedBy: msg.displayName || msg.login || 'mod', createdAt: Date.now() });
+      st.config.quotes = list;
+      total = list.length;
+    });
+    return send(L(`Frase #${total} salva!`, `Quote #${total} saved!`, `¡Frase #${total} guardada!`));
+  }
+
+  function cmdDelquote(args, msg) {
+    const idx = parseInt(args[0], 10);
+    const quotes = Array.isArray(store.state?.config?.quotes) ? store.state.config.quotes : [];
+    if (!Number.isFinite(idx) || idx < 1 || idx > quotes.length) {
+      return send(L(`@${msg.displayName}, informe um número válido (1-${Math.max(1, quotes.length)}).`, `@${msg.displayName}, pass a valid quote number (1-${Math.max(1, quotes.length)}).`, `@${msg.displayName}, indica un número válido (1-${Math.max(1, quotes.length)}).`));
+    }
+    store.update((st) => {
+      const list = [...(st.config.quotes || [])];
+      list.splice(idx - 1, 1);
+      st.config.quotes = list;
+    });
+    return send(L(`Frase #${idx} removida.`, `Quote #${idx} removed.`, `Frase #${idx} eliminada.`));
+  }
+
+  function cmdContador(args, msg) {
+    const inv = String(msg.invokedName || 'contador').toLowerCase();
+    const isDeaths = inv === 'mortes' || inv === 'deaths';
+    const isWins = inv === 'wins' || inv === 'vitorias' || inv === 'vitórias';
+    let name = isDeaths ? 'deaths' : (isWins ? 'wins' : '');
+    let opArgs = args;
+    if (!name) {
+      const first = String(args[0] || '').trim().toLowerCase();
+      if (!first) {
+        const counters = store.state?.config?.counters || {};
+        const summary = Object.entries(counters).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'deaths: 0';
+        return send(L(`Contadores: ${summary}`, `Counters: ${summary}`, `Contadores: ${summary}`));
+      }
+      name = first.replace(/[^a-z0-9_]/g, '') || 'deaths';
+      opArgs = args.slice(1);
+    }
+    const counters = store.state?.config?.counters || {};
+    let cur = Number(counters[name]) || 0;
+    const op = String(opArgs[0] || '').trim().toLowerCase();
+    if (op) {
+      if (!canUserRun('mod', msg)) return;
+      if (op === '+' || op === '++' || op === 'add') cur += 1;
+      else if (op === '-' || op === '--' || op === 'sub') cur = Math.max(0, cur - 1);
+      else if (op === 'reset' || op === 'zerar') cur = 0;
+      else if (/^[+-]\d+$/.test(op)) cur = Math.max(0, cur + parseInt(op, 10));
+      else if (/^\d+$/.test(op)) cur = parseInt(op, 10);
+      store.update((st) => {
+        st.config.counters = { ...(st.config.counters || {}), [name]: cur };
+      });
+    } else if (!cooldownOk(msg, `cnt_${name}`, 3)) {
+      return;
+    }
+    const label = name === 'deaths' ? L('Mortes', 'Deaths', 'Muertes') : (name === 'wins' ? L('Vitórias', 'Wins', 'Victorias') : name);
+    return send(`${label}: ${cur}`);
+  }
+
+  function cmdWatchtime(args, msg) {
+    if (!cooldownOk(msg, 'watchtime', 5)) return;
+    const rawTarget = String(args[0] || '').replace(/^@/, '').trim();
+    const login = (rawTarget || msg.login || msg.displayName || '').toLowerCase();
+    const display = rawTarget || msg.displayName || login;
+    const entry = store.state?.config?.points?.[login];
+    const sec = Number(entry?.watchSec) || 0;
+    const msgs = Number(entry?.msgs) || 0;
+    if (!sec && !msgs) {
+      return send(L(`@${display} ainda não tem tempo registrado neste chat.`, `@${display} has no tracked watchtime yet.`, `@${display} aún no tiene tiempo registrado en este chat.`));
+    }
+    return send(L(
+      `@${display} acompanha o chat há ~${fmtDuration(sec * 1000, 'pt')} (${msgs} mensagens).`,
+      `@${display} has been active in chat for ~${fmtDuration(sec * 1000, 'en')} (${msgs} messages).`,
+      `@${display} lleva ~${fmtDuration(sec * 1000, 'es')} activo en el chat (${msgs} mensajes).`
+    ));
+  }
+
+  function cmdPontos(args, msg) {
+    if (!cooldownOk(msg, 'pontos', 4)) return;
+    const rawTarget = String(args[0] || '').replace(/^@/, '').trim();
+    const login = (rawTarget || msg.login || msg.displayName || '').toLowerCase();
+    const display = rawTarget || msg.displayName || login;
+    const pName = store.state?.config?.pointsName || 'pontos';
+    const pts = Number(store.state?.config?.points?.[login]?.pts) || 0;
+    return send(`@${display}: ${pts} ${pName}.`);
+  }
+
+  function cmdTop(args, msg) {
+    if (!cooldownOk(msg, 'top', 8)) return;
+    const ptsMap = store.state?.config?.points || {};
+    const pName = store.state?.config?.pointsName || 'pontos';
+    const sorted = Object.entries(ptsMap)
+      .sort((a, b) => (Number(b[1]?.pts) || 0) - (Number(a[1]?.pts) || 0))
+      .slice(0, 5);
+    if (!sorted.length) {
+      return send(L('Nenhum ranking registrado ainda.', 'No leaderboard data yet.', 'Aún no hay ranking registrado.'));
+    }
+    const str = sorted.map(([k, v], i) => `${i + 1}. ${v.displayName || k} (${v.pts || 0} ${pName})`).join(' · ');
+    return send(`Top: ${str}`);
+  }
+
+  function cmdDuelo(args, msg) {
+    if (!cooldownOk(msg, 'duelo', 10)) return;
+    const target = String(args[0] || '').replace(/^@/, '').trim().toLowerCase();
+    const amount = parseInt(args[1], 10);
+    const me = String(msg.login || msg.displayName || '').toLowerCase();
+    const pName = store.state?.config?.pointsName || 'pontos';
+    if (!target || target === me || !Number.isFinite(amount) || amount <= 0) {
+      return send(L(`@${msg.displayName}, use: !duelo <@usuário> <${pName}>`, `@${msg.displayName}, use: !duel <@user> <points>`, `@${msg.displayName}, usa: !duelo <@usuario> <puntos>`));
+    }
+    const ptsMap = store.state?.config?.points || {};
+    const myPts = Number(ptsMap[me]?.pts) || 0;
+    const targetPts = Number(ptsMap[target]?.pts) || 0;
+    if (myPts < amount || targetPts < amount) {
+      return send(L(
+        `@${msg.displayName}, você e @${target} precisam ter pelo menos ${amount} ${pName}.`,
+        `@${msg.displayName}, both you and @${target} need at least ${amount} ${pName}.`,
+        `@${msg.displayName}, tú y @${target} necesitan al menos ${amount} ${pName}.`
+      ));
+    }
+    const meWon = Math.random() < 0.5;
+    const winner = meWon ? (msg.displayName || me) : target;
+    store.update((st) => {
+      const m = { ...(st.config.points || {}) };
+      m[me] = { ...(m[me] || {}), pts: myPts + (meWon ? amount : -amount) };
+      m[target] = { ...(m[target] || {}), pts: targetPts + (meWon ? -amount : amount) };
+      st.config.points = m;
+    });
+    return send(L(
+      `Duelo! @${winner} venceu e ganhou ${amount} ${pName}!`,
+      `Duel! @${winner} won ${amount} ${pName}!`,
+      `¡Duelo! @${winner} ganó ${amount} ${pName}!`
+    ));
+  }
+
+  async function resolveUserId(login) {
+    const r = await helixFetch(`/users?login=${encodeURIComponent(login)}`);
+    return r.ok ? r.data?.data?.[0] || null : null;
+  }
+
+  async function cmdTimeout(args, msg) {
+    const target = String(args[0] || '').replace(/^@/, '').trim().toLowerCase();
+    const sec = Math.max(1, Math.min(1209600, parseInt(args[1], 10) || 600));
+    const reason = args.slice(args[1] && /^\d+$/.test(args[1]) ? 2 : 1).join(' ').trim() || 'Moderação';
+    if (!target) return send(L(`@${msg.displayName}, use: !timeout <@usuário> [seg] [motivo]`, `@${msg.displayName}, use: !timeout <@user> [sec] [reason]`, `@${msg.displayName}, usa: !timeout <@usuario> [seg] [motivo]`));
+    const broadcasterId = await resolveBroadcasterId();
+    const u = broadcasterId ? await resolveUserId(target) : null;
+    if (!broadcasterId || !u?.id) return send(L(`Não consegui aplicar timeout em @${target}.`, `Could not timeout @${target}.`, `No pude aplicar timeout a @${target}.`));
+    const r = await helixFetch(`/moderation/bans?broadcaster_id=${encodeURIComponent(broadcasterId)}&moderator_id=${encodeURIComponent(broadcasterId)}`, {
+      method: 'POST', body: { data: { user_id: String(u.id), duration: sec, reason } },
+    });
+    if (r.ok) return send(L(`@${u.display_name || target} recebeu timeout de ${sec}s.`, `@${u.display_name || target} timed out for ${sec}s.`, `@${u.display_name || target} recibió timeout de ${sec}s.`));
+    return send(L(`Sem permissão para dar timeout (reconecte o canal no painel).`, `Missing permission to timeout (reconnect Twitch in panel).`, `Sin permiso para timeout (reconecta Twitch en el panel).`));
+  }
+
+  async function cmdBan(args, msg) {
+    const target = String(args[0] || '').replace(/^@/, '').trim().toLowerCase();
+    const reason = args.slice(1).join(' ').trim() || 'Banido pela moderação';
+    if (!target) return send(L(`@${msg.displayName}, use: !ban <@usuário> [motivo]`, `@${msg.displayName}, use: !ban <@user> [reason]`, `@${msg.displayName}, usa: !ban <@usuario> [motivo]`));
+    const broadcasterId = await resolveBroadcasterId();
+    const u = broadcasterId ? await resolveUserId(target) : null;
+    if (!broadcasterId || !u?.id) return send(L(`Não consegui banir @${target}.`, `Could not ban @${target}.`, `No pude banear a @${target}.`));
+    const r = await helixFetch(`/moderation/bans?broadcaster_id=${encodeURIComponent(broadcasterId)}&moderator_id=${encodeURIComponent(broadcasterId)}`, {
+      method: 'POST', body: { data: { user_id: String(u.id), reason } },
+    });
+    if (r.ok) return send(L(`@${u.display_name || target} foi banido do chat.`, `@${u.display_name || target} has been banned.`, `@${u.display_name || target} fue baneado del chat.`));
+    return send(L(`Sem permissão para banir.`, `Missing permission to ban.`, `Sin permiso para banear.`));
+  }
+
+  async function cmdUnban(args, msg) {
+    const target = String(args[0] || '').replace(/^@/, '').trim().toLowerCase();
+    if (!target) return send(L(`@${msg.displayName}, use: !unban <@usuário>`, `@${msg.displayName}, use: !unban <@user>`, `@${msg.displayName}, usa: !unban <@usuario>`));
+    const broadcasterId = await resolveBroadcasterId();
+    const u = broadcasterId ? await resolveUserId(target) : null;
+    if (!broadcasterId || !u?.id) return send(L(`Usuário @${target} não encontrado.`, `User @${target} not found.`, `Usuario @${target} no encontrado.`));
+    const r = await helixFetch(`/moderation/bans?broadcaster_id=${encodeURIComponent(broadcasterId)}&moderator_id=${encodeURIComponent(broadcasterId)}&user_id=${encodeURIComponent(u.id)}`, { method: 'DELETE' });
+    if (r.ok) return send(L(`@${u.display_name || target} foi desbanido.`, `@${u.display_name || target} was unbanned.`, `@${u.display_name || target} fue desbaneado.`));
+    return send(L(`Não foi possível desbanir @${target}.`, `Could not unban @${target}.`, `No se pudo desbanear a @${target}.`));
+  }
+
+  async function patchChatSettings(body, okMsg) {
+    const broadcasterId = await resolveBroadcasterId();
+    if (!broadcasterId) return send(L('Conecte a Twitch no painel.', 'Connect Twitch in the panel.', 'Conecta Twitch en el panel.'));
+    const r = await helixFetch(`/chat/settings?broadcaster_id=${encodeURIComponent(broadcasterId)}&moderator_id=${encodeURIComponent(broadcasterId)}`, { method: 'PATCH', body });
+    if (r.ok) return send(okMsg);
+    return send(L('Reconecte a Twitch no painel para usar configurações de moderação do chat.', 'Reconnect Twitch in the panel for chat settings permission.', 'Reconecta Twitch en el panel para permisos de chat.'));
+  }
+
+  async function cmdSlow(args, msg) {
+    const v = String(args[0] || '').toLowerCase();
+    const off = v === 'off' || v === '0' || v === 'desligar';
+    const sec = off ? 0 : Math.max(3, Math.min(120, parseInt(v, 10) || 5));
+    return patchChatSettings(
+      off ? { slow_mode: false } : { slow_mode: true, slow_mode_wait_time: sec },
+      off ? L('Modo lento desativado.', 'Slow mode disabled.', 'Modo lento desactivado.') : L(`Modo lento ativado (${sec}s).`, `Slow mode enabled (${sec}s).`, `Modo lento activado (${sec}s).`)
+    );
+  }
+
+  async function cmdSubonly(args, msg) {
+    const off = ['off', '0', 'false', 'desligar'].includes(String(args[0] || '').toLowerCase());
+    return patchChatSettings(
+      { subscriber_mode: !off },
+      !off ? L('Chat exclusivo para inscritos ativado.', 'Subscriber-only chat enabled.', 'Chat solo para suscriptores activado.') : L('Chat exclusivo para inscritos desativado.', 'Subscriber-only chat disabled.', 'Chat solo para suscriptores desactivado.')
+    );
+  }
+
+  async function cmdEmoteonly(args, msg) {
+    const off = ['off', '0', 'false', 'desligar'].includes(String(args[0] || '').toLowerCase());
+    return patchChatSettings(
+      { emote_mode: !off },
+      !off ? L('Modo apenas emotes ativado.', 'Emote-only mode enabled.', 'Modo solo emotes activado.') : L('Modo apenas emotes desativado.', 'Emote-only mode disabled.', 'Modo solo emotes desactivado.')
+    );
+  }
+
+  async function cmdClearchat(args, msg) {
+    const broadcasterId = await resolveBroadcasterId();
+    if (!broadcasterId) return;
+    const r = await helixFetch(`/moderation/chat?broadcaster_id=${encodeURIComponent(broadcasterId)}&moderator_id=${encodeURIComponent(broadcasterId)}`, { method: 'DELETE' });
+    if (r.ok) return send(L('Chat limpo!', 'Chat cleared!', '¡Chat limpiado!'));
+    return send(L('Reconecte a Twitch no painel para limpar o chat.', 'Reconnect Twitch in the panel to clear chat.', 'Reconecta Twitch en el panel para limpiar el chat.'));
+  }
+
+  async function cmdNuke(args, msg) {
+    const word = String(args[0] || '').trim().toLowerCase();
+    const sec = Math.max(5, Math.min(3600, parseInt(args[1], 10) || 60));
+    if (!word) return send(L(`@${msg.displayName}, use: !nuke <palavra> [seg]`, `@${msg.displayName}, use: !nuke <word> [sec]`, `@${msg.displayName}, usa: !nuke <palabra> [seg]`));
+    const cutoff = Date.now() - 60_000;
+    const targets = new Map();
+    for (const m of recentMessages) {
+      if (m.at >= cutoff && m.userId && m.text.toLowerCase().includes(word)) {
+        targets.set(m.userId, m.login);
+      }
+    }
+    if (!targets.size) return send(L(`Nenhuma mensagem recente com "${word}".`, `No recent messages with "${word}".`, `No hay mensajes recientes con "${word}".`));
+    const broadcasterId = await resolveBroadcasterId();
+    if (!broadcasterId) return;
+    let count = 0;
+    for (const [uid] of targets) {
+      const r = await helixFetch(`/moderation/bans?broadcaster_id=${encodeURIComponent(broadcasterId)}&moderator_id=${encodeURIComponent(broadcasterId)}`, {
+        method: 'POST', body: { data: { user_id: String(uid), duration: sec, reason: `Nuke: ${word}` } },
+      });
+      if (r.ok) count++;
+    }
+    return send(L(`Nuke executado em "${word}": ${count} usuário(s) silenciado(s) por ${sec}s.`, `Nuked "${word}": ${count} user(s) timed out for ${sec}s.`, `Nuke en "${word}": ${count} usuario(s) silenciado(s) por ${sec}s.`));
+  }
+
+  async function cmdRaid(args, msg) {
+    const broadcasterId = await resolveBroadcasterId();
+    if (!broadcasterId) return;
+    const inv = String(msg.invokedName || 'raid').toLowerCase();
+    if (inv === 'unraid' || String(args[0] || '').toLowerCase() === 'cancelar') {
+      const r = await helixFetch(`/raids?broadcaster_id=${encodeURIComponent(broadcasterId)}`, { method: 'DELETE' });
+      return send(r.ok ? L('Raid cancelada.', 'Raid canceled.', 'Raid cancelada.') : L('Nenhuma raid ativa ou sem permissão.', 'No active raid or missing permission.', 'Sin raid activa o sin permiso.'));
+    }
+    const target = String(args[0] || '').replace(/^@/, '').trim().toLowerCase();
+    if (!target) return send(L(`@${msg.displayName}, use: !raid <@canal>`, `@${msg.displayName}, use: !raid <@channel>`, `@${msg.displayName}, usa: !raid <@canal>`));
+    const u = await resolveUserId(target);
+    if (!u?.id) return send(L(`Canal @${target} não encontrado.`, `Channel @${target} not found.`, `Canal @${target} no encontrado.`));
+    const r = await helixFetch(`/raids?from_broadcaster_id=${encodeURIComponent(broadcasterId)}&to_broadcaster_id=${encodeURIComponent(u.id)}`, { method: 'POST' });
+    if (r.ok) return send(L(`Iniciando RAID para @${u.display_name || target}!`, `Starting RAID to @${u.display_name || target}!`, `¡Iniciando RAID hacia @${u.display_name || target}!`));
+    return send(L('Não foi possível iniciar a raid (reconecte a Twitch no painel).', 'Could not start raid (reconnect Twitch in panel).', 'No se pudo iniciar la raid (reconecta Twitch en el panel).'));
+  }
+
+  async function cmdPoll(args, msg) {
+    const raw = args.join(' ').trim();
+    if (!raw || /^(status)$/i.test(raw)) {
+      if (!localPoll.active) return send(L('Use: !enquete "Pergunta" Opção 1 | Opção 2', 'Use: !poll "Question" Option 1 | Option 2', 'Usa: !enquete "Pregunta" Opción 1 | Opción 2'));
+      const counts = localPoll.options.map((_, i) => 0);
+      for (const v of localPoll.votes.values()) if (counts[v] !== undefined) counts[v]++;
+      return send(`Enquete "${localPoll.title}": ` + localPoll.options.map((o, i) => `[${i + 1}] ${o} (${counts[i]})`).join(' · '));
+    }
+    if (/^(encerrar|fechar|end|close)$/i.test(raw)) {
+      if (!localPoll.active) return send(L('Nenhuma enquete local aberta.', 'No open local poll.', 'No hay encuesta abierta.'));
+      const counts = localPoll.options.map(() => 0);
+      for (const v of localPoll.votes.values()) if (counts[v] !== undefined) counts[v]++;
+      const res = localPoll.options.map((o, i) => `${o}: ${counts[i]}`).join(' · ');
+      localPoll.active = false;
+      localPoll.votes.clear();
+      return send(L(`Enquete encerrada! Resultado (${localPoll.title}): ${res}`, `Poll ended! Result (${localPoll.title}): ${res}`, `¡Encuesta cerrada! Resultado (${localPoll.title}): ${res}`));
+    }
+    const qMatch = raw.match(/^"([^"]+)"\s+(.+)$/);
+    const title = qMatch ? qMatch[1].trim() : raw.split('|')[0].trim();
+    const rest = qMatch ? qMatch[2] : raw.split('|').slice(1).join('|');
+    const opts = rest.split('|').map((s) => s.trim()).filter(Boolean).slice(0, 5);
+    if (!title || opts.length < 2) {
+      return send(L('Informe pergunta e pelo menos 2 opções separadas por |. Ex: !enquete "Qual jogo?" LoL | CS', 'Provide question and at least 2 options separated by |.', 'Indica pregunta y al menos 2 opciones separadas por |.'));
+    }
+    const broadcasterId = await resolveBroadcasterId();
+    if (broadcasterId) {
+      const r = await helixFetch('/polls', {
+        method: 'POST',
+        body: { broadcaster_id: broadcasterId, title: title.slice(0, 60), choices: opts.map((o) => ({ title: o.slice(0, 25) })), duration: 60 },
+      });
+      if (r.ok) return send(L(`Enquete criada na Twitch: "${title}" (${opts.join(' / ')})!`, `Twitch poll started: "${title}" (${opts.join(' / ')})!`, `¡Encuesta iniciada en Twitch: "${title}"!`));
+    }
+    localPoll.active = true;
+    localPoll.title = title;
+    localPoll.options = opts;
+    localPoll.votes.clear();
+    return send(L(
+      `Enquete aberta: "${title}" — Vote com !votar <número>: ` + opts.map((o, i) => `[${i + 1}] ${o}`).join(' · '),
+      `Poll open: "${title}" — Vote with !vote <number>: ` + opts.map((o, i) => `[${i + 1}] ${o}`).join(' · '),
+      `Encuesta abierta: "${title}" — Vota con !votar <número>: ` + opts.map((o, i) => `[${i + 1}] ${o}`).join(' · ')
+    ));
+  }
+
+  function cmdVotar(args, msg) {
+    if (!localPoll.active) return;
+    const idx = parseInt(args[0], 10) - 1;
+    if (!Number.isFinite(idx) || idx < 0 || idx >= localPoll.options.length) return;
+    const key = String(msg.userId || msg.login || msg.displayName || '').toLowerCase();
+    if (!key) return;
+    localPoll.votes.set(key, idx);
+  }
+
+  async function cmdPred(args, msg) {
+    const raw = args.join(' ').trim();
+    const qMatch = raw.match(/^"([^"]+)"\s+(.+)$/);
+    const title = qMatch ? qMatch[1].trim() : '';
+    const opts = (qMatch ? qMatch[2] : raw).split('|').map((s) => s.trim()).filter(Boolean).slice(0, 2);
+    if (!title || opts.length < 2) {
+      return send(L('Use: !aposta "Vai ganhar?" Sim | Não', 'Use: !pred "Will win?" Yes | No', 'Usa: !aposta "¿Ganará?" Sí | No'));
+    }
+    const broadcasterId = await resolveBroadcasterId();
+    if (!broadcasterId) return send(L('Conecte a Twitch no painel.', 'Connect Twitch in panel.', 'Conecta Twitch en el panel.'));
+    const r = await helixFetch('/predictions', {
+      method: 'POST',
+      body: { broadcaster_id: broadcasterId, title: title.slice(0, 45), outcomes: opts.map((o) => ({ title: o.slice(0, 25) })), prediction_window: 120 },
+    });
+    if (r.ok) return send(L(`Prediction aberta: "${title}" (${opts.join(' vs ')})!`, `Prediction started: "${title}" (${opts.join(' vs ')})!`, `¡Predicción iniciada: "${title}"!`));
+    return send(L('Não foi possível abrir a prediction (requer afiliado/parceiro e escopo no painel).', 'Could not start prediction (requires affiliate/partner and panel scope).', 'No se pudo iniciar la predicción.'));
+  }
+
+  async function cmdMarker(args, msg) {
+    const desc = args.join(' ').trim().slice(0, 140) || `Marker by ${msg.displayName || 'mod'}`;
+    const broadcasterId = await resolveBroadcasterId();
+    if (!broadcasterId) return;
+    const r = await helixFetch('/streams/markers', { method: 'POST', body: { user_id: broadcasterId, description: desc } });
+    if (r.ok) return send(L(`Marcador salvo no VOD: "${desc}"`, `Stream marker saved: "${desc}"`, `Marcador guardado en el VOD: "${desc}"`));
+    return send(L('Não foi possível criar marcador (a live precisa estar online).', 'Could not create marker (stream must be live).', 'No se pudo crear marcador (el directo debe estar online).'));
+  }
+
+  async function cmdSchedule(args, msg) {
+    if (!cooldownOk(msg, 'schedule', 10)) return;
+    const broadcasterId = await resolveBroadcasterId();
+    if (!broadcasterId) return;
+    const r = await helixFetch(`/schedule?broadcaster_id=${encodeURIComponent(broadcasterId)}&first=1`);
+    const seg = r.ok ? r.data?.data?.segments?.[0] : null;
+    if (!seg) return send(L('Nenhuma live agendada no momento.', 'No scheduled streams found.', 'No hay directos programados.'));
+    const when = new Date(seg.start_time).toLocaleString('pt-BR');
+    const title = seg.title ? ` — ${seg.title}` : '';
+    return send(L(`Próxima live: ${when}${title}`, `Next stream: ${when}${title}`, `Próximo directo: ${when}${title}`));
+  }
+
   const handlers = {
     play: cmdPlay, skip: cmdSkip, queue: cmdQueue, np: cmdNp, vol: cmdVol,
     pause: cmdPause, resume: cmdResume, stop: cmdStop, remove: cmdRemove,
@@ -2147,6 +2729,15 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     accountage: cmdAccountage, clip: cmdClip, lurk: cmdLurk, unlurk: cmdUnlurk,
     vanish: cmdVanish, permit: cmdPermit, automod: cmdAutomod,
     sorteio: cmdSorteio, entrar: cmdEntrar,
+    editcom: cmdEditcom, setcd: cmdSetcd, setlevel: cmdSetlevel,
+    '8ball': cmd8ball, dado: cmdDado, moeda: cmdMoeda, abraco: cmdAbraco,
+    quote: cmdQuote, addquote: cmdAddquote, delquote: cmdDelquote,
+    contador: cmdContador, watchtime: cmdWatchtime, top: cmdTop,
+    pontos: cmdPontos, duelo: cmdDuelo,
+    timeout: cmdTimeout, ban: cmdBan, unban: cmdUnban, slow: cmdSlow,
+    subonly: cmdSubonly, emoteonly: cmdEmoteonly, clearchat: cmdClearchat,
+    nuke: cmdNuke, raid: cmdRaid, poll: cmdPoll, votar: cmdVotar,
+    pred: cmdPred, marker: cmdMarker, schedule: cmdSchedule,
   };
 
   const MUSIC_CMD_IDS = new Set([
@@ -2178,6 +2769,27 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
 
     if (await checkAutomod(text, msg)) return;
 
+    // Rastreia presença/pontos e histórico recente (60s) para !watchtime, !pontos, !top e !nuke
+    const senderLogin = String(msg.login || msg.displayName || '').toLowerCase();
+    if (senderLogin) {
+      const nowMs = Date.now();
+      recentMessages.push({ login: senderLogin, userId: msg.userId || '', text, at: nowMs });
+      if (recentMessages.length > 150) recentMessages.shift();
+      const prevSeen = userSeenAt.get(senderLogin) || 0;
+      const elapsedSec = prevSeen > 0 ? Math.min(300, Math.max(0, Math.round((nowMs - prevSeen) / 1000))) : 30;
+      userSeenAt.set(senderLogin, nowMs);
+      const ptsCfg = store.state?.config?.points;
+      if (ptsCfg) {
+        const curEntry = ptsCfg[senderLogin] || { pts: 0, msgs: 0, watchSec: 0, displayName: msg.displayName || senderLogin };
+        ptsCfg[senderLogin] = {
+          pts: (Number(curEntry.pts) || 0) + 1,
+          msgs: (Number(curEntry.msgs) || 0) + 1,
+          watchSec: (Number(curEntry.watchSec) || 0) + elapsedSec,
+          displayName: msg.displayName || curEntry.displayName || senderLogin,
+        };
+      }
+    }
+
     if (!text.startsWith('!') && !isMention) return;
 
     if (isMention && !text.startsWith('!')) {
@@ -2201,27 +2813,7 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     const name = (rawName || '').toLowerCase();
     if (!name) return;
 
-    const meta = ALIASES.get(name);
-    if (meta) {
-      const isQueueToggle = meta.id === 'queue' && /^(on|off|ativar|desativar|ligar|desligar|enable|disable)$/i.test(args[0] || '');
-      if (store.state.config.commands && store.state.config.commands[meta.id] === 0) return; // desligado explicitamente
-      if (store.state.config.musicQueueEnabled === false && MUSIC_CMD_IDS.has(meta.id) && !isQueueToggle) return; // fila de música desativada: ignora em silêncio
-      const perm = store.state.config.cmdPermissions?.[meta.id] || meta.who || 'all';
-      if (!canUserRun(perm, msg)) return;                // sem permissão: ignora em silêncio
-      try {
-        await handlers[meta.id](args, msg);
-      } catch (e) {
-        console.error('[alive] comando ' + meta.id + ':', e);
-        send(L(
-          `Erro ao executar !${meta.id}, ${msg.displayName}. Tente de novo.`,
-          `Error running !${meta.id}, ${msg.displayName}. Try again.`,
-          `Error al ejecutar !${meta.id}, ${msg.displayName}. Intenta de nuevo.`
-        ));
-      }
-      return;
-    }
-
-    // Comandos personalizados
+    // Comandos personalizados criados pelo streamer/mod têm prioridade (permite sobrescrever aliases como !mortes)
     const custom = store.state.config.custom[name];
     if (custom) {
       const perm = custom.perm || (custom.modsOnly ? 'mod' : 'all');
@@ -2235,6 +2827,26 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
         });
       }
       return send(fillVars(custom.text, msg, store.state, { args, count: nextCount }));
+    }
+
+    const meta = ALIASES.get(name);
+    if (meta) {
+      const isQueueToggle = meta.id === 'queue' && /^(on|off|ativar|desativar|ligar|desligar|enable|disable)$/i.test(args[0] || '');
+      if (store.state.config.commands && store.state.config.commands[meta.id] === 0) return; // desligado explicitamente
+      if (store.state.config.musicQueueEnabled === false && MUSIC_CMD_IDS.has(meta.id) && !isQueueToggle) return; // fila de música desativada: ignora em silêncio
+      const perm = store.state.config.cmdPermissions?.[meta.id] || meta.who || 'all';
+      if (!canUserRun(perm, msg)) return;                // sem permissão: ignora em silêncio
+      try {
+        await handlers[meta.id](args, { ...msg, invokedName: name });
+      } catch (e) {
+        console.error('[alive] comando ' + meta.id + ':', e);
+        send(L(
+          `Erro ao executar !${meta.id}, ${msg.displayName}. Tente de novo.`,
+          `Error running !${meta.id}, ${msg.displayName}. Try again.`,
+          `Error al ejecutar !${meta.id}, ${msg.displayName}. Intenta de nuevo.`
+        ));
+      }
+      return;
     }
   };
 }

@@ -616,6 +616,7 @@ await twitchRunner(msg('!mortes @Boss', { userId: '201', login: 'viewer2', displ
 assert(twitchSent.at(-1) === 'Viewer1 morreu 1x contra Boss', 'Primeira contagem e {target} funcionaram');
 await twitchRunner(msg('!mortes @Boss', { userId: '202', login: 'viewer3', displayName: 'Viewer1' }));
 assert(twitchSent.at(-1) === 'Viewer1 morreu 2x contra Boss', 'Segunda contagem incrementou {count}');
+await twitchRunner(msg('!delcom !mortes', { userId: 'm1', displayName: 'Mod1', mod: true }));
 
 console.log('\n41) AutoMod (links + !permit) e !vanish');
 await twitchRunner(msg('!automod links on', { userId: 'm1', displayName: 'Mod1', mod: true }));
@@ -687,5 +688,83 @@ await gwRunner(msg('!sorteio status', { userId: 'm1', displayName: 'Mod1', mod: 
 assert(gwSent.at(-1)?.includes('2 participante(s)'), '!sorteio status contou 2 participantes únicos');
 await gwRunner(msg('!sorteio sortear', { userId: 'm1', displayName: 'Mod1', mod: true }));
 assert(/Parabéns @(Alice|Bob)!/.test(gwSent.at(-1) || ''), '!sorteio sortear escolheu vencedor');
+
+console.log('\n44) Gerenciamento de comandos (!editcom, !setcd, !setlevel) + Quotes + Contadores');
+const extSent = [];
+const extRunner = createRunner({
+  store,
+  send: (t) => extSent.push(t),
+  resolveUrl: async () => ({ type: 'video', item: null, items: [] }),
+  searchQ: async () => [],
+});
+await extRunner(msg('!addcom !teste Olá inicial', { userId: 'm1', displayName: 'Mod1', mod: true }));
+await extRunner(msg('!editcom !teste Olá atualizado', { userId: 'm1', displayName: 'Mod1', mod: true }));
+assert(extSent.at(-1)?.includes('atualizado'), '!editcom atualizou comando');
+await extRunner(msg('!setcd !teste 30', { userId: 'm1', displayName: 'Mod1', mod: true }));
+assert(store.state.config.custom.teste.cd === 30, '!setcd alterou cooldown para 30s');
+await extRunner(msg('!setlevel !teste vip', { userId: 'm1', displayName: 'Mod1', mod: true }));
+assert(store.state.config.custom.teste.perm === 'vip', '!setlevel alterou permissão para vip');
+await extRunner(msg('!delcom !teste', { userId: 'm1', displayName: 'Mod1', mod: true }));
+
+await extRunner(msg('!addquote Boa jogada!', { userId: 'm1', displayName: 'Mod1', mod: true }));
+await extRunner(msg('!quote 1', { userId: 'u1', displayName: 'Viewer' }));
+assert(extSent.at(-1)?.includes('#1: "Boa jogada!"'), '!addquote e !quote funcionaram');
+await extRunner(msg('!delquote 1', { userId: 'm1', displayName: 'Mod1', mod: true }));
+assert(store.state.config.quotes.length === 0, '!delquote removeu a frase');
+
+await extRunner(msg('!mortes +', { userId: 'm1', displayName: 'Mod1', mod: true }));
+await extRunner(msg('!mortes +', { userId: 'm1', displayName: 'Mod1', mod: true }));
+assert(extSent.at(-1) === 'Mortes: 2', '!mortes incrementou corretamente');
+await extRunner(msg('!mortes reset', { userId: 'm1', displayName: 'Mod1', mod: true }));
+assert(extSent.at(-1) === 'Mortes: 0', '!mortes reset zerou');
+
+console.log('\n45) Diversão (!8ball, !dado, !moeda, !abraco) + Pontos/Top/Watchtime/Duelo + Enquete local');
+await extRunner(msg('!8ball Vou ganhar?', { userId: 'u1', displayName: 'Alice' }));
+assert(extSent.at(-1)?.startsWith('@Alice, '), '!8ball respondeu');
+await extRunner(msg('!dado d20', { userId: 'u1', displayName: 'Alice' }));
+assert(extSent.at(-1)?.includes('20 lados'), '!dado rolou d20');
+await extRunner(msg('!moeda', { userId: 'u1', displayName: 'Alice' }));
+assert(/CARA|COROA/.test(extSent.at(-1) || ''), '!moeda jogou');
+await extRunner(msg('!abraco @Bob', { userId: 'u1', displayName: 'Alice' }));
+assert(extSent.at(-1)?.includes('@Alice deu um abraço apertado em @Bob'), '!abraco interagiu');
+
+store.state.config.points.alice = { pts: 50, msgs: 5, watchSec: 300, displayName: 'Alice' };
+store.state.config.points.bob = { pts: 50, msgs: 4, watchSec: 200, displayName: 'Bob' };
+await extRunner(msg('!top', { userId: 'u1', displayName: 'Alice' }));
+assert(extSent.at(-1)?.includes('Alice'), '!top listou ranking');
+await extRunner(msg('!duelo @Bob 10', { userId: 'u1', login: 'alice', displayName: 'Alice' }));
+assert(extSent.at(-1)?.includes('Duelo!'), '!duelo executou aposta');
+
+await extRunner(msg('!enquete "Qual jogo?" LoL | Valorant', { userId: 'm1', displayName: 'Mod1', mod: true }));
+await extRunner(msg('!votar 1', { userId: 'u1', displayName: 'Alice' }));
+await extRunner(msg('!enquete encerrar', { userId: 'm1', displayName: 'Mod1', mod: true }));
+assert(extSent.at(-1)?.includes('LoL: 1'), '!enquete local contabilizou voto e encerrou');
+
+console.log('\n46) Moderação Helix (!timeout, !slow, !subonly, !marker, !schedule)');
+const modHelixCalls = [];
+store.state.config.twitchToken = 'tok_mod';
+store.state.config.twitchClientId = 'cid';
+store.state.config.twitchBroadcasterId = '999';
+const modRunner = createRunner({
+  store,
+  send: (t) => extSent.push(t),
+  resolveUrl: async () => ({ type: 'video', item: null, items: [] }),
+  searchQ: async () => [],
+  twitchApi: async (path, opts) => {
+    modHelixCalls.push({ path, method: opts?.method || 'GET', body: opts?.body });
+    if (path.startsWith('/users?login=troll')) return { ok: true, status: 200, data: { data: [{ id: '777', display_name: 'Troll' }] } };
+    if (path.startsWith('/schedule')) return { ok: true, status: 200, data: { data: { segments: [{ start_time: '2026-12-27T22:00:00Z', title: 'Live Especial' }] } } };
+    return { ok: true, status: 200, data: {} };
+  },
+});
+await modRunner(msg('!timeout @troll 120 spam', { userId: 'm1', displayName: 'Mod1', mod: true }));
+await modRunner(msg('!slow 10', { userId: 'm1', displayName: 'Mod1', mod: true }));
+await modRunner(msg('!subonly on', { userId: 'm1', displayName: 'Mod1', mod: true }));
+await modRunner(msg('!marker Clipe epico', { userId: 'm1', displayName: 'Mod1', mod: true }));
+await modRunner(msg('!schedule', { userId: 'u1', displayName: 'Alice' }));
+assert(modHelixCalls.some((c) => c.path.includes('/moderation/bans') && c.body?.data?.duration === 120), '!timeout chamou Helix /moderation/bans');
+assert(modHelixCalls.some((c) => c.path.includes('/chat/settings') && c.body?.slow_mode === true), '!slow chamou Helix /chat/settings');
+assert(modHelixCalls.some((c) => c.path.includes('/streams/markers')), '!marker chamou Helix /streams/markers');
+assert(extSent.at(-1)?.includes('Live Especial'), '!schedule exibiu próxima live');
 
 console.log('\n✅ Smoke test concluído.\n');
