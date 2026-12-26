@@ -670,4 +670,22 @@ await aiPermRunner(msg('!ia muda titulo e da so', { userId: 'sm1', login: 'super
 await new Promise((r) => setTimeout(r, 350));
 assert(aiTitle === 'Live Top' && aiPermSent.some((x) => x.includes('twitch.tv/parceiro')), 'IA executou !title e !so para supermod');
 
+console.log('\n43) Sorteio de viewers (!sorteio + !entrar)');
+const gwSent = [];
+const gwRunner = createRunner({
+  store,
+  send: (t) => gwSent.push(t),
+  resolveUrl: async () => ({ type: 'video', item: null, items: [] }),
+  searchQ: async () => [],
+});
+await gwRunner(msg('!sorteio iniciar PIX 50', { userId: 'm1', displayName: 'Mod1', mod: true }));
+assert(gwSent.at(-1)?.includes('Sorteio aberto') && gwSent.at(-1)?.includes('PIX 50'), '!sorteio iniciar abriu sorteio');
+await gwRunner(msg('!entrar', { userId: 'u1', displayName: 'Alice' }));
+await gwRunner(msg('!entrar', { userId: 'u2', displayName: 'Bob' }));
+await gwRunner(msg('!entrar', { userId: 'u1', displayName: 'Alice' })); // duplicado ignorado
+await gwRunner(msg('!sorteio status', { userId: 'm1', displayName: 'Mod1', mod: true }));
+assert(gwSent.at(-1)?.includes('2 participante(s)'), '!sorteio status contou 2 participantes únicos');
+await gwRunner(msg('!sorteio sortear', { userId: 'm1', displayName: 'Mod1', mod: true }));
+assert(/Parabéns @(Alice|Bob)!/.test(gwSent.at(-1) || ''), '!sorteio sortear escolheu vencedor');
+
 console.log('\n✅ Smoke test concluído.\n');

@@ -31,6 +31,8 @@ export const COMMANDS = [
   { id: 'vanish',     cmd: '!vanish',     aliases: ['!limparme'],                           who: 'all', desc: 'Limpar suas próprias mensagens no chat (1s timeout)', usage: '!vanish' },
   { id: 'permit',     cmd: '!permit',     aliases: ['!permitir'],                           who: 'mod', desc: 'Liberar um usuário para enviar link por 60s', usage: '!permit <@usuário>' },
   { id: 'automod',    cmd: '!automod',    aliases: [],                                      who: 'mod', desc: 'Configurar filtros automáticos (links, caps, on/off)', usage: '!automod <on|off|links|caps> [on|off]' },
+  { id: 'sorteio',    cmd: '!sorteio',    aliases: ['!raffle', '!giveaway'],                who: 'mod', desc: 'Criar e sortear um giveaway no chat', usage: '!sorteio <iniciar [prêmio]|sortear|cancelar|status>' },
+  { id: 'entrar',     cmd: '!entrar',     aliases: ['!participar', '!join', '!enter'],      who: 'all', desc: 'Participar do sorteio aberto no chat', usage: '!entrar' },
 ];
 
 export function buildSystemPrompt(customPersonality = '', lang = 'pt') {
@@ -330,6 +332,7 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
   const seenMsgIds = new Set();
   const recentSent = [];
   const permittedUsers = new Map(); // login -> expiresAtMs
+  const giveaway = { active: false, prize: '', entries: new Map() }; // key -> displayName
 
   function getTwitchAuth() {
     const cfg = store.state?.config || {};
@@ -1490,6 +1493,13 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
           if (automodMatch && automodMatch[1]) {
             cmdAutomod(automodMatch[1].trim().split(/\s+/), aiMsgContext);
           }
+
+          // 17. !sorteio <...> (mod/supermod/streamer)
+          const sorteioMatch = clean.match(/(?:^|\s)!(?:sorteio|raffle|giveaway)(?:\s+([^\n\r!]+))?/i);
+          if (sorteioMatch) {
+            const sArgs = sorteioMatch[1] ? sorteioMatch[1].trim().split(/\s+/) : ['status'];
+            cmdSorteio(sArgs, aiMsgContext);
+          }
         }
 
         // Comandos de baixo risco liberados para qualquer pessoa via IA
@@ -1527,6 +1537,10 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
         if (/(?:^|\s)!(?:vanish|limparme)\b/i.test(clean) && !canControl) {
           await cmdVanish([], aiMsgContext);
         }
+
+        if (/(?:^|\s)!(?:entrar|participar|join|enter)\b/i.test(clean)) {
+          cmdEntrar([], aiMsgContext);
+        }
       } catch (e) {
         console.warn('[alive ia actions error]', e);
       }
@@ -1545,7 +1559,7 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     // Limpa comandos !play e comandos administrativos brutos da resposta conversacional para não poluir
     let textReply = clean
       .replace(/!play\s+[^\n\r!]+/gi, '')
-      .replace(/!(?:addcom\s+[a-z0-9_!]+\s+[^\n\r!]+|delcom\s+[a-z0-9_!]+|(?:categoria|cat|game|jogo|category|setgame|setcategory)\s+[^\n\r!]+|(?:title|titulo|título)(?:\s+[^\n\r!]+)?|(?:so|shoutout|salve)\s+@?[a-z0-9_]+|(?:permit|permitir)\s+@?[a-z0-9_]+|automod\s+[^\n\r!]+|(?:followage|seguindo|follow)(?:\s+@?[a-z0-9_]+)?|(?:accountage|conta|criada)(?:\s+@?[a-z0-9_]+)?|uptime|tempo|online|clip|clipe|lurk|unlurk|vanish|limparme)\b/gi, '')
+      .replace(/!(?:addcom\s+[a-z0-9_!]+\s+[^\n\r!]+|delcom\s+[a-z0-9_!]+|(?:categoria|cat|game|jogo|category|setgame|setcategory)\s+[^\n\r!]+|(?:title|titulo|título)(?:\s+[^\n\r!]+)?|(?:so|shoutout|salve)\s+@?[a-z0-9_]+|(?:permit|permitir)\s+@?[a-z0-9_]+|automod\s+[^\n\r!]+|(?:sorteio|raffle|giveaway)(?:\s+[^\n\r!]+)?|(?:followage|seguindo|follow)(?:\s+@?[a-z0-9_]+)?|(?:accountage|conta|criada)(?:\s+@?[a-z0-9_]+)?|uptime|tempo|online|clip|clipe|lurk|unlurk|vanish|limparme|entrar|participar|join|enter)\b/gi, '')
       .replace(/\s+/g, ' ')
       .trim();
     const wantsTts = /(?:^|\s)!tts\b/i.test(textReply);
@@ -2043,6 +2057,87 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     return true;
   }
 
+  function cmdSorteio(args, msg) {
+    const sub = String(args[0] || '').toLowerCase();
+    if (!sub || sub === 'status') {
+      if (!giveaway.active) {
+        return send(L(
+          'Nenhum sorteio aberto no momento. Use: !sorteio iniciar [prêmio]',
+          'No giveaway is currently open. Use: !sorteio start [prize]',
+          'No hay ningún sorteo abierto. Usa: !sorteio iniciar [premio]'
+        ));
+      }
+      const p = giveaway.prize ? ` (${giveaway.prize})` : '';
+      return send(L(
+        `Sorteio aberto${p}: ${giveaway.entries.size} participante(s). Digite !entrar para participar!`,
+        `Giveaway open${p}: ${giveaway.entries.size} entry/entries. Type !enter to join!`,
+        `Sorteo abierto${p}: ${giveaway.entries.size} participante(s). ¡Escribe !entrar para participar!`
+      ));
+    }
+
+    if (/^(finalizar|sortear|draw|end|finish|pick|ganhador|winner)$/i.test(sub)) {
+      if (!giveaway.active) {
+        return send(L(
+          'Não há nenhum sorteio aberto para sortear.',
+          'There is no open giveaway to draw.',
+          'No hay ningún sorteo abierto para sortear.'
+        ));
+      }
+      const list = [...giveaway.entries.values()];
+      giveaway.active = false;
+      const prize = giveaway.prize;
+      giveaway.prize = '';
+      giveaway.entries.clear();
+      if (!list.length) {
+        return send(L(
+          'Sorteio encerrado sem participantes.',
+          'Giveaway ended with no participants.',
+          'Sorteo finalizado sin participantes.'
+        ));
+      }
+      const winner = list[Math.floor(Math.random() * list.length)];
+      const pText = prize ? L(` Prêmio: ${prize}`, ` Prize: ${prize}`, ` Premio: ${prize}`) : '';
+      return send(L(
+        `Parabéns @${winner}! Você ganhou o sorteio!${pText} (${list.length} participantes)`,
+        `Congrats @${winner}! You won the giveaway!${pText} (${list.length} entries)`,
+        `¡Felicidades @${winner}! ¡Ganaste el sorteo!${pText} (${list.length} participantes)`
+      ));
+    }
+
+    if (/^(cancelar|fechar|cancel|close|stop)$/i.test(sub)) {
+      if (!giveaway.active) {
+        return send(L('Nenhum sorteio aberto.', 'No open giveaway.', 'No hay sorteo abierto.'));
+      }
+      giveaway.active = false;
+      giveaway.prize = '';
+      giveaway.entries.clear();
+      return send(L(
+        `Sorteio cancelado por @${msg.displayName}.`,
+        `Giveaway canceled by @${msg.displayName}.`,
+        `Sorteo cancelado por @${msg.displayName}.`
+      ));
+    }
+
+    const isExplicitStart = /^(iniciar|abrir|comecar|começar|start|open|begin|new|novo)$/i.test(sub);
+    const prize = (isExplicitStart ? args.slice(1) : args).join(' ').trim().slice(0, 80);
+    giveaway.active = true;
+    giveaway.prize = prize;
+    giveaway.entries.clear();
+    const pText = prize ? L(` Prêmio: ${prize} —`, ` Prize: ${prize} —`, ` Premio: ${prize} —`) : '';
+    return send(L(
+      `Sorteio aberto por @${msg.displayName}!${pText} Digite !entrar para participar!`,
+      `Giveaway started by @${msg.displayName}!${pText} Type !enter to join!`,
+      `¡Sorteo iniciado por @${msg.displayName}!${pText} ¡Escribe !entrar para participar!`
+    ));
+  }
+
+  function cmdEntrar(args, msg) {
+    if (!giveaway.active) return;
+    const key = String(msg.userId || msg.login || msg.displayName || '').toLowerCase();
+    if (!key || giveaway.entries.has(key)) return;
+    giveaway.entries.set(key, msg.displayName || msg.login || key);
+  }
+
   const handlers = {
     play: cmdPlay, skip: cmdSkip, queue: cmdQueue, np: cmdNp, vol: cmdVol,
     pause: cmdPause, resume: cmdResume, stop: cmdStop, remove: cmdRemove,
@@ -2051,6 +2146,7 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
     followage: cmdFollowage, uptime: cmdUptime, title: cmdTitle, so: cmdSo,
     accountage: cmdAccountage, clip: cmdClip, lurk: cmdLurk, unlurk: cmdUnlurk,
     vanish: cmdVanish, permit: cmdPermit, automod: cmdAutomod,
+    sorteio: cmdSorteio, entrar: cmdEntrar,
   };
 
   const MUSIC_CMD_IDS = new Set([
