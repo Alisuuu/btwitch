@@ -1249,11 +1249,12 @@ async function handleStoreApi(req, res, u, p) {
         return true;
       }
 
-      // 1. Carrega índice completo do sitemap.xml (1000+ temas e sempre atualizado)
-      let allSlugsBuf = memGet('omarchy_all_slugs_v1');
+      // 1. Carrega índice completo do sitemap.xml (1000+ temas e sempre atualizado) + catalog.json fallback
+      let allSlugsBuf = memGet('omarchy_all_slugs_v2');
       let allSlugs = allSlugsBuf ? JSON.parse(allSlugsBuf.toString('utf8')) : null;
       if (!allSlugs) {
         const seededSlugs = ['city-783', '1984', 'lumon', 'crimson-gold', 'omaclaus', 'sleighride'];
+        let gotRemote = false;
         try {
           const [smXml, homeHtml] = await Promise.all([
             fetch('https://themes.omarchy.org/sitemap.xml', { headers: { 'User-Agent': 'Mozilla/5.0' } }).then(r => r.ok ? r.text() : ''),
@@ -1262,10 +1263,57 @@ async function handleStoreApi(req, res, u, p) {
           const homeSlugs = [...homeHtml.matchAll(/href="\/themes\/([a-z0-9-]+)"/g)].map(m => m[1]);
           const smSlugs = [...smXml.matchAll(/\/themes\/([a-z0-9-]+)/g)].map(m => m[1]);
           allSlugs = [...new Set([...seededSlugs, ...homeSlugs, ...smSlugs])];
+          gotRemote = (homeSlugs.length + smSlugs.length) > 0;
         } catch {
           allSlugs = seededSlugs;
         }
-        memSet('omarchy_all_slugs_v1', Buffer.from(JSON.stringify(allSlugs), 'utf8'));
+        // Só cacheia o índice se realmente veio do sitemap/home (nunca trava o cache com apenas 6 itens)
+        if (gotRemote && allSlugs.length > seededSlugs.length) {
+          memSet('omarchy_all_slugs_v2', Buffer.from(JSON.stringify(allSlugs), 'utf8'));
+        }
+      }
+
+      // Se a lista remota do sitemap falhou (< 10 itens), complementa com o catalog.json estático (sem rate-limit)
+      let catalogItems = null;
+      if (allSlugs.length <= 10) {
+        try {
+          const catBuf = memGet('omarchy_static_catalog_v1');
+          let catJson = catBuf ? JSON.parse(catBuf.toString('utf8')) : null;
+          if (!catJson) {
+            const rawCat = await fetch('https://raw.githubusercontent.com/Alisuuu/imprim-omarchy-assets/main/catalog.json', {
+              headers: { 'User-Agent': 'Mozilla/5.0' }
+            }).then(r => r.ok ? r.text() : '');
+            if (rawCat) {
+              catJson = JSON.parse(rawCat);
+              memSet('omarchy_static_catalog_v1', Buffer.from(rawCat, 'utf8'));
+            }
+          }
+          if (catJson && Array.isArray(catJson.items)) {
+            const baseUrl = String(catJson.baseUrl || 'https://raw.githubusercontent.com/Alisuuu/imprim-omarchy-assets/main/').replace(/\/?$/, '/');
+            catalogItems = catJson.items
+              .filter(it => it && (it.url || it.path))
+              .map(it => {
+                const rawUrl = it.url ? String(it.url).trim() : (baseUrl + String(it.path).replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/'));
+                const title = String(it.title || rawUrl.split('/').pop().replace(/\.[^.]+$/, '')).trim();
+                const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'omarchy';
+                return { slug, repo: '', name: title, author: 'Omarchy', previewUrl: rawUrl };
+              });
+          }
+        } catch {}
+      }
+
+      if (catalogItems && catalogItems.length > allSlugs.length) {
+        const filteredCat = q
+          ? catalogItems.filter(it => it.name.toLowerCase().includes(q) || it.slug.includes(q))
+          : catalogItems;
+        const total = filteredCat.length;
+        const start = (page - 1) * limit;
+        const items = filteredCat.slice(start, start + limit);
+        const payload = JSON.stringify({ ok: true, total, page, limit, items });
+        memSet(cacheKey, Buffer.from(payload, 'utf8'));
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
+        res.end(payload);
+        return true;
       }
 
       const filtered = q
@@ -1311,7 +1359,9 @@ async function handleStoreApi(req, res, u, p) {
       }))).filter(Boolean);
 
       const payload = JSON.stringify({ ok: true, total, page, limit, items });
-      memSet(cacheKey, Buffer.from(payload, 'utf8'));
+      if (items.length > 0) {
+        memSet(cacheKey, Buffer.from(payload, 'utf8'));
+      }
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
       res.end(payload);
       return true;
@@ -1320,7 +1370,7 @@ async function handleStoreApi(req, res, u, p) {
     if (p === '/api/omarchy/images') {
       const repo = String(u.searchParams.get('repo') || '').replace(/[^a-zA-Z0-9_./-]/g, '');
       if (!repo || !repo.includes('/')) return json(res, 400, { error: 'repo inválido' });
-      const memKey = 'omarchy_imgs:' + repo.toLowerCase();
+      const memKey = 'omarchy_imgs_v2:' + repo.toLowerCase();
       let cached = memGet(memKey);
       if (cached) {
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
@@ -1329,25 +1379,49 @@ async function handleStoreApi(req, res, u, p) {
       }
       try {
         const ghHeaders = { 'User-Agent': 'Mozilla/5.0' };
-        const meta = await fetch(`https://api.github.com/repos/${repo}`, { headers: ghHeaders }).then(r => r.ok ? r.json() : null);
-        const branch = (meta && meta.default_branch) || 'main';
-        const tree = await fetch(`https://api.github.com/repos/${repo}/git/trees/${branch}?recursive=1`, { headers: ghHeaders }).then(r => r.ok ? r.json() : null);
+        const meta = await fetch(`https://api.github.com/repos/${repo}`, { headers: ghHeaders }).then(r => r.ok ? r.json() : null).catch(() => null);
+        const branch = (meta && meta.default_branch) || 'HEAD';
+        const tree = await fetch(`https://api.github.com/repos/${repo}/git/trees/${branch}?recursive=1`, { headers: ghHeaders }).then(r => r.ok ? r.json() : null).catch(() => null);
         const blobs = (tree && Array.isArray(tree.tree)) ? tree.tree.filter(t => t.type === 'blob').map(t => t.path) : [];
         const rawBase = `https://raw.githubusercontent.com/${repo}/${branch}/`;
         let backdrops = blobs
           .filter(x => /^backgrounds\/.*\.(jpg|jpeg|png|webp)$/i.test(x))
           .map(x => rawBase + x.split('/').map(encodeURIComponent).join('/'));
-        if (!backdrops.length) {
+        if (!backdrops.length && blobs.length) {
           backdrops = blobs
             .filter(x => /\.(jpg|jpeg|png|webp)$/i.test(x) && !/preview/i.test(x))
             .map(x => rawBase + x.split('/').map(encodeURIComponent).join('/'));
         }
+        // Fallback sem rate-limit da api.github.com: lê lista de backgrounds direto do HTML do GitHub
+        if (!backdrops.length) {
+          const bgHtml = await fetch(`https://github.com/${repo}/tree/HEAD/backgrounds`, { headers: ghHeaders }).then(r => r.ok ? r.text() : '').catch(() => '');
+          if (bgHtml) {
+            const seen = new Set();
+            for (const m of bgHtml.matchAll(/"(backgrounds\/[^"]+\.(?:jpg|jpeg|png|webp))"/gi)) {
+              const rawUrl = `https://raw.githubusercontent.com/${repo}/HEAD/` + m[1].split('/').map(encodeURIComponent).join('/');
+              if (!seen.has(rawUrl)) {
+                seen.add(rawUrl);
+                backdrops.push(rawUrl);
+              }
+            }
+          }
+        }
         let palette = { bg: '#14161D', dark_bg: '#0B0D12', fg: '#ECEFF2', accent: '#A78BFA', border: '#8B93A6' };
         const colorFile = blobs.find(x => /(^|\/)colors\.toml$/i.test(x)) || blobs.find(x => /(^|\/)alacritty\.toml$/i.test(x));
-        if (colorFile) {
-          const txt = await fetch(rawBase + colorFile.split('/').map(encodeURIComponent).join('/'), { headers: ghHeaders }).then(r => r.ok ? r.text() : '');
+        const colorCandidates = colorFile
+          ? [rawBase + colorFile.split('/').map(encodeURIComponent).join('/')]
+          : [
+              `https://raw.githubusercontent.com/${repo}/HEAD/colors.toml`,
+              `https://raw.githubusercontent.com/${repo}/HEAD/alacritty.toml`
+            ];
+        let colorTxt = '';
+        for (const cUrl of colorCandidates) {
+          colorTxt = await fetch(cUrl, { headers: ghHeaders }).then(r => r.ok ? r.text() : '').catch(() => '');
+          if (colorTxt && colorTxt.includes('#')) break;
+        }
+        if (colorTxt) {
           const map = {};
-          for (const rawLine of txt.split('\n')) {
+          for (const rawLine of colorTxt.split('\n')) {
             const line = rawLine.trim();
             if (!line || line.startsWith('#') || !line.includes('=')) continue;
             const eq = line.indexOf('=');
@@ -1355,12 +1429,13 @@ async function handleStoreApi(req, res, u, p) {
             const m = line.slice(eq + 1).match(/#([0-9a-fA-F]{6})/);
             if (m) map[k] = '#' + m[1].toUpperCase();
           }
+          const resolvedAccent = map.accent || map.text_accent || map.color4 || map.color6 || map.blue || map.color2 || map.color1 || map.red || palette.accent;
           palette = {
             bg: map.background || map.bg || palette.bg,
             dark_bg: map.darker_bg || map.dark_bg || map.background || palette.dark_bg,
             fg: map.foreground || map.fg || map.bright_fg || palette.fg,
-            accent: map.accent || map.text_accent || map.blue || map.red || palette.accent,
-            border: map.border || map.accent || palette.border,
+            accent: resolvedAccent,
+            border: map.border || resolvedAccent || palette.border,
           };
         }
         const payload = JSON.stringify({ ok: true, repo, branch, backdrops, logos: [], palette });
