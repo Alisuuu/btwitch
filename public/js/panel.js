@@ -889,7 +889,7 @@ function buildAuthUrl(clientId) {
     `?client_id=${encodeURIComponent(cid)}` +
     `&redirect_uri=${encodeURIComponent(redirect)}` +
     '&response_type=token' +
-    `&scope=${encodeURIComponent('chat:read chat:edit channel:manage:broadcast')}` +
+    `&scope=${encodeURIComponent('chat:read chat:edit channel:manage:broadcast moderator:read:followers moderator:manage:banned_users moderator:manage:shoutouts clips:edit')}` +
     '&force_verify=true';
 }
 window.buildAuthUrl = buildAuthUrl;

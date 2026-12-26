@@ -1579,21 +1579,21 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
             `@${targetDisplay} sigue a @${channel} desde hace ${fmtDuration(diff, 'es')}!`
           ));
         }
+        if (r.status === 401 || r.status === 403) {
+          return send(L(
+            `Para usar !followage, o streamer precisa reconectar a conta Twitch no painel (permissão de seguidores).`,
+            `To use !followage, the streamer needs to reconnect Twitch in the panel (followers permission).`,
+            `Para usar !followage, el streamer debe reconectar Twitch en el panel (permiso de seguidores).`
+          ));
+        }
       }
     }
 
-    // Fallback público via decapi quando sem token/escopo moderator:read:followers
+    // Fallback público via decapi quando sem token do canal
     try {
       const res = await fetch(`https://decapi.me/twitch/followage/${encodeURIComponent(channel)}/${encodeURIComponent(targetLogin)}`);
       if (res.ok) {
         const txt = (await res.text()).trim();
-        if (txt && !/not following/i.test(txt) && !/error/i.test(txt)) {
-          return send(L(
-            `@${targetDisplay} segue @${channel} há ${txt}!`,
-            `@${targetDisplay} has been following @${channel} for ${txt}!`,
-            `@${targetDisplay} sigue a @${channel} desde hace ${txt}!`
-          ));
-        }
         if (/not following/i.test(txt)) {
           return send(L(
             `@${targetDisplay} ainda não segue @${channel}.`,
@@ -1601,12 +1601,19 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
             `@${targetDisplay} aún no sigue a @${channel}.`
           ));
         }
+        if (txt && txt.length < 100 && !/missing|required|authenticate|http|error|not found|unable|invalid/i.test(txt)) {
+          return send(L(
+            `@${targetDisplay} segue @${channel} há ${txt}!`,
+            `@${targetDisplay} has been following @${channel} for ${txt}!`,
+            `@${targetDisplay} sigue a @${channel} desde hace ${txt}!`
+          ));
+        }
       }
     } catch {}
     return send(L(
-      `Não consegui consultar o tempo de follow agora, @${msg.displayName}.`,
-      `Could not check followage right now, @${msg.displayName}.`,
-      `No pude consultar el followage ahora, @${msg.displayName}.`
+      `Para usar !followage, o streamer precisa conectar a conta Twitch no painel.`,
+      `To use !followage, the streamer needs to connect Twitch in the panel.`,
+      `Para usar !followage, el streamer debe conectar Twitch en el panel.`
     ));
   }
 
@@ -1642,7 +1649,7 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
         if (/offline/i.test(txt)) {
           return send(L(`@${channel} está offline no momento.`, `@${channel} is currently offline.`, `@${channel} está offline en este momento.`));
         }
-        if (txt && !/error/i.test(txt)) {
+        if (txt && txt.length < 100 && !/missing|required|authenticate|http|error|not found|unable|invalid/i.test(txt)) {
           return send(L(
             `@${channel} está ao vivo há ${txt}!`,
             `@${channel} has been live for ${txt}!`,
@@ -1678,7 +1685,7 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
         const res = await fetch(`https://decapi.me/twitch/title/${encodeURIComponent(channel)}`);
         if (res.ok) {
           const txt = (await res.text()).trim();
-          if (txt && !/error/i.test(txt)) {
+          if (txt && txt.length < 100 && !/missing|required|authenticate|http|error|not found|unable|invalid/i.test(txt)) {
             return send(L(`Título atual: "${txt}"`, `Current title: "${txt}"`, `Título actual: "${txt}"`));
           }
         }
@@ -1784,7 +1791,7 @@ export function createRunner({ store, send: rawSend, resolveUrl, searchQ, fetchA
       const res = await fetch(`https://decapi.me/twitch/accountage/${encodeURIComponent(targetLogin)}`);
       if (res.ok) {
         const txt = (await res.text()).trim();
-        if (txt && !/error/i.test(txt)) {
+        if (txt && txt.length < 100 && !/missing|required|authenticate|http|error|not found|unable|invalid/i.test(txt)) {
           return send(L(
             `@${targetDisplay} criou a conta há ${txt}.`,
             `@${targetDisplay}'s account was created ${txt} ago.`,
