@@ -68,7 +68,10 @@ export class Store {
     this.bcName = clean ? `alive-bot:${clean}` : 'alive-bot';
     this.lsKey = clean ? `alive.state:${clean}` : LS_STATE;
     this._setupBc();
-    this._saveLocal();
+    // A channel switch must not copy the previous channel's state into this channel.
+    // Load the destination's own cache (or its defaults) before pulling its server state.
+    this.state = this._loadLocal();
+    this.emit();
     this.pull({ force: true });
   }
 
